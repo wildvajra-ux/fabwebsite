@@ -317,25 +317,25 @@ export default async function RegisteredMemberDirectoryPage({
               No members matched your CID or filter criteria.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-zinc-200 bg-[#F3F4F7] text-xs font-bold uppercase tracking-wider text-[#2C1A12]">
+            <div className="w-full overflow-hidden">
+              <table className="w-full text-left text-xs sm:text-sm">
+                <thead className="border-b border-zinc-200 bg-[#F3F4F7] text-[11px] font-bold uppercase tracking-wider text-[#2C1A12] sm:text-xs">
                   <tr>
-                    <th className="px-4 py-3.5">FAB ID</th>
-                    <th className="px-4 py-3.5">Member Name</th>
-                    <th className="px-4 py-3.5">Gender</th>
-                    <th className="px-4 py-3.5">Permanent Dzongkhag</th>
-                    <th className="px-4 py-3.5">Category / Craft</th>
-                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-2.5 py-3 sm:px-4 sm:py-3.5">FAB ID</th>
+                    <th className="px-2.5 py-3 sm:px-4 sm:py-3.5">Member Name</th>
+                    <th className="hidden px-4 py-3.5 sm:table-cell">Gender</th>
+                    <th className="hidden px-4 py-3.5 sm:table-cell">Permanent Dzongkhag</th>
+                    <th className="hidden px-4 py-3.5 md:table-cell">Category / Craft</th>
+                    <th className="px-2.5 py-3 text-right sm:px-4 sm:py-3.5 sm:text-left">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-100">
                   {members.map((m: any) => (
                     <tr key={m.id} className="transition hover:bg-[#EEF6FF]/50">
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-bold text-[#B45309]">
+                      <td className="whitespace-nowrap px-2.5 py-3 font-mono text-[11px] font-bold text-[#B45309] sm:px-4 sm:py-3.5 sm:text-xs">
                         {m.fab_member_id || '—'}
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="px-2.5 py-3 sm:px-4 sm:py-3.5">
                         <Link
                           href={`/membership/update-profile?name=${encodeURIComponent(m.full_name || '')}`}
                           title="Click to verify CID and update profile"
@@ -348,17 +348,20 @@ export default async function RegisteredMemberDirectoryPage({
                             ({m.stage_name})
                           </span>
                         )}
+                        <div className="mt-0.5 text-[10px] text-zinc-500 md:hidden">
+                          {m.professional_category || m.member_group || 'General Member'}
+                        </div>
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-zinc-600">
+                      <td className="hidden whitespace-nowrap px-4 py-3.5 text-xs text-zinc-600 sm:table-cell">
                         {m.gender || '—'}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs text-zinc-600">
+                      <td className="hidden whitespace-nowrap px-4 py-3.5 text-xs text-zinc-600 sm:table-cell">
                         {m.permanent_dzongkhag || '—'}
                       </td>
-                      <td className="px-4 py-3.5 text-xs text-zinc-600">
+                      <td className="hidden px-4 py-3.5 text-xs text-zinc-600 md:table-cell">
                         {m.professional_category || m.member_group || 'General Member'}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5">
+                      <td className="px-2.5 py-3 text-right sm:px-4 sm:py-3.5 sm:text-left">
                         {renderStatusCell(m)}
                       </td>
                     </tr>
