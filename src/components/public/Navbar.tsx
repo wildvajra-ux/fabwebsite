@@ -65,17 +65,17 @@ export function Navbar() {
     <header className="sticky top-0 z-50 border-b border-zinc-200/80 bg-[#F9FBFC]/95 backdrop-blur-md">
       {/* Top Secretariat Contact Bar */}
       <div className="bg-[#2C1A12] px-4 py-1.5 text-center text-[11px] font-medium tracking-wide text-amber-100/90 sm:text-xs">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <div className="mx-auto flex max-w-[1440px] items-center justify-center gap-x-4">
           <a
             href="tel:+9752333779"
             className="inline-flex items-center gap-1.5 transition hover:text-amber-300"
           >
             <span>Tel - +975 02 333779</span>
           </a>
-          <span className="text-amber-500/40">|</span>
+          <span className="hidden text-amber-500/40 sm:inline">|</span>
           <a
             href="mailto:filmassociationofbhutan2020@gmail.com"
-            className="inline-flex items-center gap-1.5 transition hover:text-amber-300"
+            className="hidden items-center gap-1.5 transition hover:text-amber-300 sm:inline-flex"
           >
             <span>Email: filmassociationofbhutan2020@gmail.com</span>
           </a>
