@@ -169,8 +169,8 @@ export default function HeroBoxOfficeSection({
     };
   });
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-12">
-      <div className="rounded-3xl border border-zinc-200/90 bg-white p-5 shadow-xs sm:p-7">
+    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
+      <div className="sm:rounded-3xl sm:border sm:border-zinc-200/90 sm:bg-white sm:p-7 sm:shadow-xs">
         {/* Top Header */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -212,44 +212,44 @@ export default function HeroBoxOfficeSection({
               }`}
             >
               {/* Category Header Strip */}
-              <div className="border-b border-zinc-100 bg-[#2C1A12] px-3 py-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              <div className="truncate border-b border-zinc-100 bg-[#2C1A12] px-2 py-1 text-center text-[9px] font-bold uppercase tracking-wider text-amber-300 sm:px-3 sm:py-1.5 sm:text-[10px]">
                 {card.categoryLabel}
               </div>
 
               {/* Full-Bleed Rectangular Poster (AVIF/WebP Optimized) */}
-              <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#1e120d]">
+              <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1e120d] sm:aspect-[3/4]">
                 {card.posterUrl ? (
                   <Image
                     src={card.posterUrl}
                     alt={`${card.title} — ${card.theatreName}`}
                     fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 20vw"
+                    sizes="(max-width: 1024px) 50vw, 20vw"
                     className="object-cover transition duration-300 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center p-4 text-center text-xs font-bold uppercase tracking-wide text-amber-200/70">
+                  <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs font-bold uppercase tracking-wide text-amber-200/70">
                     {card.title}
                   </div>
                 )}
 
                 {/* Top Theatre & Date Badges */}
-                <div className="absolute inset-x-2.5 top-2.5 flex items-center justify-between gap-1.5">
-                  <span className="truncate rounded bg-white/95 px-2 py-0.5 text-[10px] font-bold text-zinc-900 shadow-xs">
+                <div className="absolute inset-x-1.5 top-1.5 flex items-center justify-end gap-1 sm:inset-x-2.5 sm:top-2.5 sm:justify-between sm:gap-1.5">
+                  <span className="hidden min-w-0 truncate rounded bg-white/95 px-2 py-0.5 text-[10px] font-bold text-zinc-900 shadow-xs sm:inline-block">
                     {card.theatreName}
                   </span>
-                  <span className="shrink-0 rounded bg-[#2C1A12]/90 px-2 py-0.5 text-[10px] font-bold text-amber-300 shadow-xs">
+                  <span className="shrink-0 rounded bg-[#2C1A12]/90 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 shadow-xs sm:px-2 sm:text-[10px]">
                     {card.badgeRight}
                   </span>
                 </div>
               </div>
 
-              {/* Compact Single-Line Info Footer */}
-              <div className="bg-white px-3 py-2.5">
-                <h3 className="truncate text-sm font-black tracking-tight text-zinc-900 group-hover:text-amber-800">
+              {/* Compact Info Footer */}
+              <div className="bg-white px-2.5 py-2 sm:px-3 sm:py-2.5">
+                <h3 className="truncate text-xs font-black tracking-tight text-zinc-900 group-hover:text-amber-800 sm:text-sm">
                   {card.title}
                 </h3>
-                <p className="mt-0.5 truncate text-[11px] text-zinc-500">
-                  {card.subtitle} •{' '}
+                <p className="mt-0.5 truncate text-[10px] text-zinc-500 sm:text-[11px]">
+                  {card.theatreName} •{' '}
                   <span className="font-semibold text-zinc-800">
                     {card.showtimes}
                   </span>
