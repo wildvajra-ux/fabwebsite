@@ -9,7 +9,7 @@ import { ScrollReveal } from '@/components/public/ScrollReveal';
 export const metadata: Metadata = {
   title: 'Board of Trustees — Film Association of Bhutan (FAB)',
   description:
-    'Meet the elected Board of Trustees of the Film Association of Bhutan (FAB), led by President Tobgyel and Vice President Tandin Bidha alongside Karma (Jerry), Sonam Yangzom, Kinzang Dema, Tandin Dorji, and Tashi Dendup.',
+    'Meet the elected Board of Trustees of the Film Association of Bhutan (FAB), led by President Tobgyel and Vice President Tandin Bidha alongside Nidup Dorji, Karma (Jerry), Kinzang Dema, Sonam Yangzom, Tashi Dendup, Tandin Dorji, and Rigzang Rinzang.',
 };
 
 const PRESIDENT: BoardMember = {
@@ -18,45 +18,48 @@ const PRESIDENT: BoardMember = {
   role: 'President',
   photoUrl: '/board-mila-tobgay.jpg',
   isFeatured: true,
-  facebookUrl: 'https://www.facebook.com/mila.tobgay',
+  facebookUrl: 'https://facebook.com',
   tiktokUrl: 'https://tiktok.com',
   email: 'milatobgyel@gmail.com',
   bio: 'Tobgyel is a veteran Bhutanese actor, media entrepreneur, and the President of the Film Association of Bhutan (FAB). With a distinguished career spanning over two decades and more than a dozen feature films—including Dangphu, Sem Gi Damtsi, and Udumvara—he is a prominent figure in Bhutanese cinema and television. Beyond his work on screen, he is a dedicated advocate for creative talent development, having spearheaded nationwide initiatives like the National Talent Hunt through Mila Communications and served as a mentor and judge on major television platforms. Re-elected to lead FAB in October 2026, he focuses on strengthening industry standards, supporting creative professionals, and advancing the sustainable growth of Bhutanese cinema.',
 };
 
 const TRUSTEES: BoardMember[] = [
+  // Actors Category (2)
   {
     id: 'tandin-bidha',
     name: 'Tandin Bidha',
     role: 'Vice President • Actors Category',
     categoryBadge: 'Vice President • Actors Category',
     photoUrl: '/board-tandin-bidha.jpg',
-    facebookUrl: 'https://www.facebook.com/tandin.bidha.564',
+    facebookUrl: 'https://facebook.com',
     tiktokUrl: 'https://tiktok.com',
     email: 'tandinbidha.gawa@gmail.com',
     bio: 'Tandin Bidha serves as the Vice President and Board Trustee (Actors Category) of the Film Association of Bhutan (FAB). One of Bhutan’s most celebrated film actresses, producers, and television hosts, she has starred in over 40 Bhutanese films—including Chi Sem Chi Lu, Boom Batha Chenmi Renzi, Ruebi, and I, the Song—earning multiple National Film Awards for Best Actress. Beyond acting, she directed her debut feature A Glimmer of Hope, co-hosted The Voice of Bhutan, and actively promotes youth literacy and Bhutanese cultural heritage.',
   },
+  {
+    id: 'nidup-dorji',
+    name: 'Nidup Dorji',
+    role: 'Board Trustee — Actors Category',
+    categoryBadge: 'Actors Category',
+    photoUrl: '/board-nidup-dorji.jpg',
+    facebookUrl: 'https://facebook.com',
+    tiktokUrl: 'https://tiktok.com',
+    email: '',
+    bio: 'Nidup Dorji—affectionately known as "Aue Nidup Dorji"—is a veteran Bhutanese actor, singer, songwriter, filmmaker, and reality-TV pioneer serving as a Board Trustee (Actors Category) for the Film Association of Bhutan (FAB). Having debuted in Bhutan’s first commercial feature film Jigdrel (1997) and appeared in over 25 films including Dangphu, Euchung Lhamo, Boom Batha Chenmi Renzi, and Dhew Sanja, he is a multi-time National Film Award winner for Best Actor and Best Art Director. Beyond cinema, he is celebrated for timeless musical classics like "La Thosa" and for pioneering commercial reality singing competitions in Bhutan through Bhutan Star and Bhutan Idol.',
+  },
+
+  // Production Category (2)
   {
     id: 'karma-jerry',
     name: 'Karma (Jerry)',
     role: 'Board Trustee — Production Category',
     categoryBadge: 'Production Category',
     photoUrl: '/board-karma-jerry.jpg',
-    facebookUrl: 'https://www.facebook.com/karma.jerry.3',
+    facebookUrl: 'https://facebook.com',
     tiktokUrl: 'https://tiktok.com',
     email: 'Karmajerry321@gmail.com',
     bio: 'Karma (Jerry) is an acclaimed, self-taught Bhutanese film director, producer, choreographer, and actor. Beginning his career in 2008 as a choreographer before making his directorial debut with the hit Nga Mr. Perfect, he has delivered numerous blockbuster films—including Choelo Dorji, Dhew Sanja, Dobchu, and MNG—and collaborated with FAB on socially driven cinema such as Genkhu. A multi-time National Film Award winner for Best Director, Best Choreographer, and Best Film, he is widely recognized for launching emerging young talent.',
-  },
-  {
-    id: 'sonam-yangzom',
-    name: 'Sonam Yangzom',
-    role: 'Board Trustee — Independent Category',
-    categoryBadge: 'Independent Category',
-    photoUrl: '/board-sonam-yangzom.jpg',
-    facebookUrl: 'https://www.facebook.com',
-    tiktokUrl: 'https://tiktok.com',
-    email: 'discoveryhimalayas2@gmail.com',
-    bio: 'Sonam Yangzom is an award-winning Bhutanese filmmaker, director, and journalist. Fluent in Dzongkha, English, and several local dialects, she made her feature film directorial debut with When We Chat and has directed acclaimed documentaries and films including Butterfly Bhutan, The Curse, and Lyonpo. Her environmental documentary Butterfly Bhutan earned Best Short Documentary at Beskop Tshechu and the ICIMOD Mountain Film Award in Kathmandu.',
   },
   {
     id: 'kinzang-dema',
@@ -64,21 +67,23 @@ const TRUSTEES: BoardMember[] = [
     role: 'Board Trustee — Production Category',
     categoryBadge: 'Production Category',
     photoUrl: '/board-kinzang-dema.jpg',
-    facebookUrl: 'https://www.facebook.com',
+    facebookUrl: 'https://facebook.com',
     tiktokUrl: 'https://tiktok.com',
     email: 'demakinzang.KD@gmail.com',
     bio: 'Kinzang Dema is an accomplished Bhutanese actress, film producer, and active member of the Film Association of Bhutan (FAB). She began her screen career making her debut as the leading actress in Jalam Ghi Ashi, before expanding her creative work behind the camera into film production—spearheading projects such as Dhunghey Parigam. Beyond her artistic contributions, Dema is also recognized for her civic dedication and frontline volunteer service.',
   },
+
+  // Independent Category (2)
   {
-    id: 'tandin-dorji',
-    name: 'Tandin Dorji',
-    role: 'Board Trustee — Technical Category',
-    categoryBadge: 'Technical Category',
-    photoUrl: '/board-tandin-dorji.jpg',
-    facebookUrl: 'https://www.facebook.com',
+    id: 'sonam-yangzom',
+    name: 'Sonam Yangzom',
+    role: 'Board Trustee — Independent Category',
+    categoryBadge: 'Independent Category',
+    photoUrl: '/board-sonam-yangzom.jpg',
+    facebookUrl: 'https://facebook.com',
     tiktokUrl: 'https://tiktok.com',
-    email: '',
-    bio: 'Tandin Dorji is a seasoned Bhutanese music director, composer, film score producer, and sound professional serving as a Board Trustee (Technical Category) for the Film Association of Bhutan (FAB). With over two decades of industry experience, he founded Zhidhey Music in 2003 and has composed and produced scores for numerous Bhutanese films and major state events.',
+    email: 'discoveryhimalayas2@gmail.com',
+    bio: 'Sonam Yangzom is an award-winning Bhutanese filmmaker, director, and journalist. Fluent in Dzongkha, English, and several local dialects, she made her feature film directorial debut with When We Chat and has directed acclaimed documentaries and films including Butterfly Bhutan, The Curse, and Lyonpo. Her environmental documentary Butterfly Bhutan earned Best Short Documentary at Beskop Tshechu and the ICIMOD Mountain Film Award in Kathmandu.',
   },
   {
     id: 'tashi-dendup',
@@ -86,13 +91,36 @@ const TRUSTEES: BoardMember[] = [
     role: 'Board Trustee — Independent Category',
     categoryBadge: 'Independent Category',
     photoUrl: '/board-tashi-dendup.jpg',
-    facebookUrl: 'https://www.facebook.com',
+    facebookUrl: 'https://facebook.com',
     tiktokUrl: 'https://tiktok.com',
     email: '',
     bio: 'Tashi Dendup is a Bhutanese development professional, researcher, and organizational governance leader serving as a Board Trustee (Independent Category) for the Film Association of Bhutan (FAB). An alumnus of Royal Thimphu College, he brings extensive experience in institutional governance, program implementation, and social accountability from his leadership roles with the Bhutan Transparency Initiative, the Institute of Information Technology and Management, and TD Research.',
   },
-];
 
+  // Technical Category (2)
+  {
+    id: 'tandin-dorji',
+    name: 'Tandin Dorji',
+    role: 'Board Trustee — Technical Category',
+    categoryBadge: 'Technical Category',
+    photoUrl: '/board-tandin-dorji.jpg',
+    facebookUrl: 'https://facebook.com',
+    tiktokUrl: 'https://tiktok.com',
+    email: '',
+    bio: 'Tandin Dorji is a seasoned Bhutanese music director, composer, film score producer, and sound professional serving as a Board Trustee (Technical Category) for the Film Association of Bhutan (FAB). With over two decades of industry experience, he founded Zhidhey Music in 2003 and has composed and produced scores for numerous Bhutanese films and major state events.',
+  },
+  {
+    id: 'rigzang-rinzang',
+    name: 'Rigzang Rinzang',
+    role: 'Board Trustee — Technical Category',
+    categoryBadge: 'Technical Category',
+    photoUrl: '/board-rigzang-rinzang.jpg',
+    facebookUrl: 'https://facebook.com',
+    tiktokUrl: 'https://tiktok.com',
+    email: '',
+    bio: 'Rigzang Rinzang (also known professionally as Rigzang) is a veteran Bhutanese film director, producer, editor, cinematographer, and actor serving as a Board Trustee (Technical Category) for the Film Association of Bhutan (FAB). Active in Bhutan’s film industry since 2001 and an alumnus of the Asian Academy of Film and Television, he has worked on more than 40 feature films and over 175 television and OTT episodes—including Yeethro Lhamo, Hingsel, Thimphu Taxi, and Jitshun Dolma—bringing deep expertise in visual storytelling and post-production to the Board.',
+  },
+];
 export default function BoardOfTrusteesPage() {
   const boardJsonLd = {
     '@context': 'https://schema.org',
@@ -107,7 +135,7 @@ export default function BoardOfTrusteesPage() {
       sameAs: [person.facebookUrl, person.tiktokUrl].filter(
         (url): url is string =>
           Boolean(url) &&
-          url !== 'https://www.facebook.com' &&
+          url !== 'https://facebook.com' &&
           url !== 'https://tiktok.com'
       ),
     })),
@@ -168,13 +196,13 @@ export default function BoardOfTrusteesPage() {
             Members of the Board of Trustees
           </h2>
           <span className="text-xs font-semibold text-zinc-500">
-            Technical • Actors • Production • Independent Categories
+            Actors • Production • Independent • Technical Categories
           </span>
         </div>
 
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
           {TRUSTEES.map((trustee, idx) => (
-            <ScrollReveal key={trustee.id} delayMs={(idx % 3) * 60}>
+            <ScrollReveal key={trustee.id} delayMs={(idx % 2) * 60}>
               <BoardTrusteeCard member={trustee} />
             </ScrollReveal>
           ))}
