@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 
@@ -92,8 +93,9 @@ function buildWhatsAppHref(
   const digits = whatsappNumber.replace(/[^\d]/g, '');
   const timeText = showtime ? ` at ${showtime}` : '';
   const msg = `Kuzuzangpo! I would like to book tickets for "${filmTitle}" at ${theatreName} (${dates}${timeText}).`;
-  return `https://wa.me{digits}?text=${encodeURIComponent(msg)}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(msg)}`;
 }
+
 function useBhutanSvgPolygons(features: GeoFeature[]) {
   return useMemo(() => {
     let minLon = Infinity;
@@ -199,14 +201,23 @@ function TheatreDetailCard({ theatre }: { theatre: PublicTheatre }) {
       : [theatre.abroad_country, theatre.city_town].filter(Boolean).join(' • ');
 
   return (
-    <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs">
-      <div className="border-b border-zinc-100 bg-[#2C1A12] px-5 py-4 text-white sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+    <article
+      id={`theatre-${theatre.id}`}
+      className="scroll-mt-24 overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs"
+    >
+      <div className="border-b border-zinc-100 bg-[#2C1A12] px-3.5 py-2.5 text-white sm:px-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-bold uppercase tracking-wider text-amber-300">
               {locationLabel}
-            </span>
-            <h3 className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase tracking-tight sm:text-2xl">
+              {(theatre.address || theatre.ticket_info) && (
+                <span className="font-normal normal-case text-amber-100/80">
+                  {' '}
+                  • {[theatre.address, theatre.ticket_info].filter(Boolean).join(' • ')}
+                </span>
+              )}
+            </p>
+            <h3 className="truncate font-[family-name:var(--font-oswald)] text-base font-bold uppercase leading-tight tracking-tight sm:text-lg">
               {theatre.name}
             </h3>
           </div>
@@ -220,27 +231,26 @@ function TheatreDetailCard({ theatre }: { theatre: PublicTheatre }) {
             )}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-500"
+            className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-500"
           >
-            <span>WhatsApp Box Office</span>
+            <span>WhatsApp</span>
+            <span className="hidden sm:inline">Box Office</span>
           </a>
         </div>
-
-        {(theatre.address || theatre.ticket_info) && (
-          <p className="mt-1.5 text-xs text-amber-100/85">
-            {theatre.address}
-            {theatre.address && theatre.ticket_info ? ' • ' : ''}
-            {theatre.ticket_info}
-          </p>
-        )}
       </div>
 
       {screenings.length === 0 ? (
-        <div className="p-6 text-sm text-zinc-500">
-          Showtimes for this cinema hall will be updated soon. Contact via WhatsApp for inquiries.
+        <div className="px-3.5 py-3 text-xs text-zinc-500 sm:px-4">
+          Showtimes will be updated soon. Tap WhatsApp for inquiries.
         </div>
       ) : (
-        <div className="divide-y divide-zinc-100">
+        <div
+          className={
+            screenings.length > 1
+              ? 'grid divide-y divide-zinc-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0'
+              : 'divide-y divide-zinc-100'
+          }
+        >
           {screenings.map((s) => {
             const film = s.films;
             const badge = STATUS_BADGES[s.status];
@@ -248,33 +258,33 @@ function TheatreDetailCard({ theatre }: { theatre: PublicTheatre }) {
             return (
               <div
                 key={s.id}
-                className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:p-6"
+                className="flex items-start gap-3 p-3 sm:p-3.5"
               >
-                <div className="relative h-36 w-24 shrink-0 overflow-hidden rounded-xl border border-zinc-200 bg-[#F3F4F7] sm:h-40 sm:w-28">
+                <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-[#F3F4F7] sm:h-28 sm:w-20">
                   {film?.poster_url ? (
                     <Image
                       src={film.poster_url}
                       alt={film.title}
                       fill
-                      sizes="112px"
+                      sizes="(max-width: 640px) 64px, 80px"
                       className="object-cover"
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center p-2 text-center font-[family-name:var(--font-oswald)] text-xs font-bold uppercase text-zinc-500">
+                    <div className="flex h-full items-center justify-center p-1 text-center font-[family-name:var(--font-oswald)] text-[10px] font-bold uppercase text-zinc-500">
                       {film?.title || 'Poster'}
                     </div>
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-2.5">
-                  <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${badge.className}`}
+                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badge.className}`}
                     >
                       {badge.label}
                     </span>
                     {film?.release_year && (
-                      <span className="text-xs font-semibold text-zinc-500">
+                      <span className="truncate text-[11px] font-semibold text-zinc-500">
                         {film.release_year}
                         {film.language ? ` • ${film.language}` : ''}
                       </span>
@@ -285,18 +295,18 @@ function TheatreDetailCard({ theatre }: { theatre: PublicTheatre }) {
                     {film?.slug ? (
                       <Link
                         href={`/films/${film.slug}`}
-                        className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase text-[#2C1A12] transition hover:text-[#B45309]"
+                        className="line-clamp-1 font-[family-name:var(--font-oswald)] text-base font-bold uppercase leading-snug text-[#2C1A12] transition hover:text-[#B45309]"
                       >
                         {film.title}
                       </Link>
                     ) : (
-                      <h4 className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase text-[#2C1A12]">
+                      <h4 className="line-clamp-1 font-[family-name:var(--font-oswald)] text-base font-bold uppercase leading-snug text-[#2C1A12]">
                         {film?.title || 'Untitled Film'}
                       </h4>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
+                  <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] text-zinc-600">
                     <span>
                       Dates: <strong className="text-zinc-900">{s.screening_dates}</strong>
                     </span>
@@ -308,33 +318,28 @@ function TheatreDetailCard({ theatre }: { theatre: PublicTheatre }) {
                   </div>
 
                   {s.showtimes && s.showtimes.length > 0 ? (
-                    <div className="pt-1">
-                      <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-500">
-                        Tap a Showtime to Book on WhatsApp:
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {s.showtimes.map((time) => (
-                          <a
-                            key={time}
-                            href={buildWhatsAppHref(
-                              theatre.whatsapp_number,
-                              theatre.name,
-                              film?.title || 'Film',
-                              s.screening_dates,
-                              time
-                            )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-900 transition hover:bg-emerald-600 hover:text-white"
-                          >
-                            <span>{time}</span>
-                            <span className="text-[10px] opacity-80">• Book</span>
-                          </a>
-                        ))}
-                      </div>
+                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                      {s.showtimes.map((time) => (
+                        <a
+                          key={time}
+                          href={buildWhatsAppHref(
+                            theatre.whatsapp_number,
+                            theatre.name,
+                            film?.title || 'Film',
+                            s.screening_dates,
+                            time
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 rounded border border-emerald-600/30 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-900 transition hover:bg-emerald-600 hover:text-white"
+                        >
+                          <span>{time}</span>
+                          <span className="text-[9px] opacity-80">• Book</span>
+                        </a>
+                      ))}
                     </div>
                   ) : (
-                    <div className="pt-1">
+                    <div className="pt-0.5">
                       <a
                         href={buildWhatsAppHref(
                           theatre.whatsapp_number,
@@ -344,9 +349,9 @@ function TheatreDetailCard({ theatre }: { theatre: PublicTheatre }) {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+                        className="inline-flex items-center gap-1 rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700"
                       >
-                        <span>Book / Inquire on WhatsApp</span>
+                        <span>Book on WhatsApp</span>
                       </a>
                     </div>
                   )}
@@ -358,6 +363,7 @@ function TheatreDetailCard({ theatre }: { theatre: PublicTheatre }) {
       )}
     </article>
   );
+
 }
 export function BhutanTheatresClient({
   theatres,
@@ -384,6 +390,35 @@ export function BhutanTheatresClient({
   const [selectedCountry, setSelectedCountry] = useState<
     AbroadCountry | 'ALL'
   >('ALL');
+
+  const searchParams = useSearchParams();
+  const targetTheatreId = searchParams.get('theatre');
+
+  useEffect(() => {
+    if (!targetTheatreId) return;
+    const match = theatres.find((t) => t.id === targetTheatreId);
+    if (!match) return;
+
+    if (match.region_type === 'abroad') {
+      setViewMode('abroad');
+      if (match.abroad_country) {
+        setSelectedCountry(match.abroad_country);
+      }
+    } else {
+      setViewMode('bhutan');
+      if (match.dzongkhag) {
+        setSelectedDzongkhag(normalizeDzongkhag(match.dzongkhag));
+      }
+    }
+
+    const timer = setTimeout(() => {
+      document
+        .getElementById(`theatre-${match.id}`)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, [targetTheatreId, theatres]);
 
   const { viewBox, shapes } = useBhutanSvgPolygons(features);
 
@@ -464,9 +499,9 @@ export function BhutanTheatresClient({
       </div>
 
       {viewMode === 'bhutan' ? (
-        <div className="grid items-start gap-8 lg:grid-cols-12">
+        <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-6">
           {/* Interactive Bhutan Dzongkhag SVG Map */}
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs sm:p-6 lg:col-span-6">
+          <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs sm:p-5 lg:sticky lg:top-24 lg:col-span-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-[family-name:var(--font-oswald)] text-lg font-bold uppercase text-[#2C1A12]">
@@ -554,30 +589,32 @@ export function BhutanTheatresClient({
           </div>
 
           {/* Selected Dzongkhag Theatres & Screenings Panel */}
-          <div className="space-y-5 lg:col-span-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-[family-name:var(--font-oswald)] text-2xl font-bold uppercase text-[#2C1A12]">
+          <div className="flex flex-col space-y-3 lg:col-span-6">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase text-[#2C1A12] sm:text-2xl">
                 {selectedDzongkhag} Dzongkhag
               </h2>
-              <span className="rounded-full bg-[#EEF6FF] px-3 py-1 text-xs font-bold text-[#2C1A12]">
+              <span className="rounded-full bg-[#EEF6FF] px-2.5 py-0.5 text-xs font-bold text-[#2C1A12]">
                 {activeBhutanTheatres.length}{' '}
                 {activeBhutanTheatres.length === 1 ? 'Venue' : 'Venues'}
               </span>
             </div>
 
             {activeBhutanTheatres.length === 0 ? (
-              <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center">
-                <p className="font-[family-name:var(--font-oswald)] text-lg font-bold uppercase text-[#2C1A12]">
+              <div className="rounded-xl border border-zinc-200 bg-white p-6 text-center">
+                <p className="font-[family-name:var(--font-oswald)] text-base font-bold uppercase text-[#2C1A12]">
                   No Permanent Cinema Hall Listed in {selectedDzongkhag}
                 </p>
-                <p className="mt-1 text-sm text-zinc-500">
+                <p className="mt-1 text-xs text-zinc-500 sm:text-sm">
                   Select an amber-highlighted Dzongkhag on the map (such as Thimphu, Paro, Chukha, or Sarpang) or check the Abroad Screenings tab.
                 </p>
               </div>
             ) : (
-              activeBhutanTheatres.map((theatre) => (
-                <TheatreDetailCard key={theatre.id} theatre={theatre} />
-              ))
+              <div className="space-y-3 lg:max-h-[440px] lg:overflow-y-auto lg:pr-1">
+                {activeBhutanTheatres.map((theatre) => (
+                  <TheatreDetailCard key={theatre.id} theatre={theatre} />
+                ))}
+              </div>
             )}
           </div>
         </div>

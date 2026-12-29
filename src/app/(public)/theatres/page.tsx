@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createServerSupabase } from '@/lib/supabase/server';
@@ -80,10 +81,18 @@ export default async function TheatresPage() {
       </header>
 
       <div className="mt-8">
-        <BhutanTheatresClient
-          theatres={(theatres as unknown as PublicTheatre[]) || []}
-          features={features}
-        />
+        <Suspense
+          fallback={
+            <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-500">
+              Loading cinema halls and showtimes...
+            </div>
+          }
+        >
+          <BhutanTheatresClient
+            theatres={(theatres as unknown as PublicTheatre[]) || []}
+            features={features}
+          />
+        </Suspense>
       </div>
     </div>
   );

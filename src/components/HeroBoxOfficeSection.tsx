@@ -103,7 +103,10 @@ export default function HeroBoxOfficeSection({
             ? matchingScr.showtimes.join(' • ')
             : 'Check Full Schedule'),
         posterUrl: f?.poster_url || null,
-        href: f?.slug ? '/films/' + f.slug : f?.id ? '/films/' + f.id : '/theatres',
+        href:
+          t?.id || pinned.theatre_id
+            ? `/theatres?theatre=${encodeURIComponent(t?.id || pinned.theatre_id || '')}`
+            : '/theatres',
       };
     }
 
@@ -146,13 +149,10 @@ export default function HeroBoxOfficeSection({
               ? s.showtimes.join(' • ')
               : 'Check Full Schedule',
             posterUrl: s.films?.poster_url || null,
-            href: s.films?.slug
-              ? '/films/' + s.films.slug
-              : s.films?.id
-              ? '/films/' + s.films.id
-              : '/theatres',
+            href: t.id ? `/theatres?theatre=${encodeURIComponent(t.id)}` : '/theatres',
           };
         }
+
       }
     }
 
@@ -202,12 +202,14 @@ export default function HeroBoxOfficeSection({
         </div>
 
         {/* 5 Fixed Category Cards Grid (Server-Rendered) */}
-        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {fiveCards.map((card) => (
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
+          {fiveCards.map((card, idx) => (
             <Link
               key={card.key}
               href={card.href}
-              className="group flex flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md"
+              className={`group flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md ${
+                idx === 1 ? 'hidden lg:flex' : 'flex'
+              }`}
             >
               {/* Category Header Strip */}
               <div className="border-b border-zinc-100 bg-[#2C1A12] px-3 py-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-amber-300">
