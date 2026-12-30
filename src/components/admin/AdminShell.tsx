@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -24,6 +24,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
+  const [newOnlineCount, setNewOnlineCount] = useState(0);
+
+  useEffect(() => {
+    const fetchCount = () => {
+      supabase
+        .from('members')
+        .select('id', { count: 'exact', head: true })
+        .ilike('admin_notes', 'Online %')
+        .then(({ count }) => setNewOnlineCount(count ?? 0));
+    };
+
+    fetchCount();
+    window.addEventListener('member-reviewed', fetchCount);
+    return () => window.removeEventListener('member-reviewed', fetchCount);
+  }, [supabase, pathname]);
+
 
   async function handleSignOut() {
     setSigningOut(true);
@@ -80,16 +96,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className={`block rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
                     ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200'
                     : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.href === '/admin/members' && newOnlineCount > 0 && (
+                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                    {newOnlineCount} New
+                  </span>
+                )}
               </Link>
             );
           })}
+
         </nav>
 
         <div className="space-y-3 border-t border-zinc-200 p-4">
@@ -112,9 +134,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 p-4 sm:p-6 lg:p-8">
-        <div className="mx-auto max-w-5xl">{children}</div>
+      <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <div className="mx-auto w-full max-w-[1440px]">{children}</div>
       </main>
+
     </div>
   );
 }

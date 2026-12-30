@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, useMemo, useTransition } from 'react';
+import { useState, useMemo, useTransition, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   updateMemberStatusAction,
   deleteMemberAction,
+  markMemberReviewedAction,
   MemberStatus,
 } from '@/app/admin/members/actions';
 
@@ -19,6 +21,7 @@ export interface MemberRow {
   expiry_date: string | null;
   passport_photo_url: string | null;
   professional_category: string | null;
+  admin_notes?: string | null;
   membership_type_id: string | null;
   member_category_id: string | null;
   membership_types: { name: string; code: string } | null;
@@ -39,13 +42,21 @@ const STATUS_BADGE: Record<MemberStatus, string> = {
   deceased: 'bg-red-50 text-red-700 ring-red-200',
 };
 
+const PAGE_SIZE = 15;
+
 export function MembersDirectory({ initialMembers, membershipTypes, categories }: Props) {
+  const router = useRouter();
   const [members, setMembers] = useState<MemberRow[]>(initialMembers);
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [isPending, startTransition] = useTransition();
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [query, typeFilter, catFilter, statusFilter]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -72,6 +83,13 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
     });
   }, [members, categories, query, typeFilter, catFilter, statusFilter]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * PAGE_SIZE;
+  const paginated = useMemo(
+    () => filtered.slice(startIndex, startIndex + PAGE_SIZE),
+    [filtered, startIndex]
+  );
 
   function handleStatusChange(id: string, nextStatus: MemberStatus) {
     setMembers((prev) => prev.map((m) => (m.id === id ? { ...m, status: nextStatus } : m)));
@@ -85,6 +103,19 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
     setMembers((prev) => prev.filter((m) => m.id !== id));
     startTransition(async () => {
       await deleteMemberAction(id);
+      window.dispatchEvent(new Event('member-reviewed'));
+      router.refresh();
+    });
+  }
+
+  function handleMarkReviewed(id: string) {
+    setMembers((prev) =>
+      prev.map((m) => (m.id === id ? { ...m, admin_notes: 'Reviewed by Admin' } : m))
+    );
+    startTransition(async () => {
+      await markMemberReviewedAction(id);
+      window.dispatchEvent(new Event('member-reviewed'));
+      router.refresh();
     });
   }
   return (
@@ -139,14 +170,14 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
             <tr>
               <th className="px-3.5 py-2.5">FAB ID</th>
               <th className="px-3.5 py-2.5">Member</th>
-              <th className="px-3.5 py-2.5">Type & Category</th>
+              <th className="px-3.5 py-2.5">Type &amp; Category</th>
               <th className="px-3.5 py-2.5">Designation</th>
               <th className="px-3.5 py-2.5">Status</th>
               <th className="px-3.5 py-2.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
-            {filtered.map((m) => (
+            {paginated.map((m) => (
               <tr key={m.id} className="hover:bg-zinc-50/80">
                 <td className="px-3.5 py-2.5 font-mono font-bold text-amber-800">{m.fab_member_id}</td>
                 <td className="px-3.5 py-2.5">
@@ -159,7 +190,14 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
                       </div>
                     )}
                     <div>
-                      <div className="font-semibold text-zinc-900">{m.full_name}</div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-semibold text-zinc-900">
+                        <span>{m.full_name}</span>
+                        {m.admin_notes?.startsWith('Online ') && (
+                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-300">
+                            {m.admin_notes.includes('Update') ? 'Updated Online' : 'New Online'}
+                          </span>
+                        )}
+                      </div>
                       <div className="text-[11px] text-zinc-500">{m.phone || m.cid_number || '—'}</div>
                     </div>
                   </div>
@@ -184,6 +222,16 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
                   </select>
                 </td>
                 <td className="px-3.5 py-2.5 text-right space-x-2">
+                  {m.admin_notes?.startsWith('Online ') && (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleMarkReviewed(m.id)}
+                      className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
+                    >
+                      Mark Reviewed
+                    </button>
+                  )}
                   <Link href={`/admin/members/${m.id}/edit`} className="font-semibold text-zinc-700 hover:text-amber-700">
                     Edit
                   </Link>
@@ -200,10 +248,9 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
           </tbody>
         </table>
       </div>
-
       {/* Mobile Compact Cards */}
       <div className="space-y-2.5 md:hidden">
-        {filtered.map((m) => (
+        {paginated.map((m) => (
           <div key={m.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5">
@@ -215,7 +262,14 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
                   </div>
                 )}
                 <div>
-                  <span className="font-mono text-[11px] font-bold text-amber-800">{m.fab_member_id}</span>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono text-[11px] font-bold text-amber-800">{m.fab_member_id}</span>
+                    {m.admin_notes?.startsWith('Online ') && (
+                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-300">
+                        {m.admin_notes.includes('Update') ? 'Updated Online' : 'New Online'}
+                      </span>
+                    )}
+                  </div>
                   <h4 className="text-sm font-bold text-zinc-900">{m.full_name}</h4>
                   <p className="text-[11px] text-zinc-500">{m.professional_category} • {m.membership_types?.name}</p>
                 </div>
@@ -235,6 +289,16 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
             <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 text-xs">
               <span className="text-zinc-500">{m.phone || 'No phone'}</span>
               <div className="space-x-3">
+                {m.admin_notes?.startsWith('Online ') && (
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    onClick={() => handleMarkReviewed(m.id)}
+                    className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200"
+                  >
+                    Mark Reviewed
+                  </button>
+                )}
                 <Link href={`/admin/members/${m.id}/edit`} className="font-semibold text-amber-800">Edit</Link>
                 <button type="button" onClick={() => handleDelete(m.id, m.full_name, m.fab_member_id)} className="font-semibold text-red-600">
                   Delete
@@ -244,6 +308,43 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
           </div>
         ))}
       </div>
+
+      {/* Pagination Bar */}
+      {filtered.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-xs text-zinc-600">
+          <div>
+            Showing <strong className="text-zinc-900">{startIndex + 1}</strong>–
+            <strong className="text-zinc-900">
+              {Math.min(startIndex + PAGE_SIZE, filtered.length)}
+            </strong>{' '}
+            of <strong className="text-zinc-900">{filtered.length}</strong> members
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              disabled={safePage === 1}
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              ← Prev
+            </button>
+
+            <span className="px-2 font-semibold text-zinc-800">
+              Page {safePage} of {totalPages}
+            </span>
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              disabled={safePage === totalPages}
+              className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 font-semibold text-zinc-700 transition hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      )}
 
       {filtered.length === 0 && (
         <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-8 text-center text-xs text-zinc-500">

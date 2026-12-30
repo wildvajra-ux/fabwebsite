@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { BhutanLocationSelect, BhutanLocation } from '@/components/shared/BhutanLocationSelect';
+import { BhutanLocation } from '@/components/shared/BhutanLocationSelect';
 import { FileUploadField } from '@/components/admin/FileUploadField';
 import { registerMemberAction, RegisterMemberPayload } from '@/app/admin/members/new/actions';
 import { updateMemberAction } from '@/app/admin/members/[id]/edit/actions';
@@ -56,21 +56,22 @@ export function MemberRegistrationForm({
     initialData?.member_category_id || categories[1]?.id || categories[0]?.id || ''
   );
   const [tierId, setTierId] = useState(initialData?.primary_fee_tier_id || '');
-  const [secondaryTiers] = useState<string[]>([]);
   const [status, setStatus] = useState<'active' | 'inactive' | 'suspended' | 'resigned' | 'deceased'>(
     initialData?.status || 'active'
   );
   const [joinedDate, setJoinedDate] = useState(initialData?.joined_date || today);
-  const [expiryDate, setExpiryDate] = useState(initialData?.expiry_date || nextYear);
+  const [expiryDate] = useState(initialData?.expiry_date || nextYear);
 
   const [fullName, setFullName] = useState(initialData?.full_name || '');
   const [stageName, setStageName] = useState(initialData?.stage_name || '');
   const [cidNumber, setCidNumber] = useState(initialData?.cid_number || '');
-  const [dob, setDob] = useState(initialData?.date_of_birth || '');
+  const [dob, setDob] = useState(
+    initialData?.date_of_birth ? String(initialData.date_of_birth).slice(0, 10) : ''
+  );
   const [gender, setGender] = useState(initialData?.gender || 'Male');
   const [phone, setPhone] = useState(initialData?.phone || '');
   const [email, setEmail] = useState(initialData?.email || '');
-  const [publicEmail, setPublicEmail] = useState(initialData?.public_email || '');
+  const [publicEmail] = useState(initialData?.public_email || '');
 
   const [permDz, setPermDz] = useState(initialData?.permanent_dzongkhag || '');
   const [permGw, setPermGw] = useState(initialData?.permanent_gewog || '');
@@ -84,9 +85,9 @@ export function MemberRegistrationForm({
   const [education, setEducation] = useState(initialData?.education_level || '');
   const [experience, setExperience] = useState(initialData?.professional_experience || '');
   const [bio, setBio] = useState(initialData?.bio_summary || '');
-  const [awardsWon] = useState(initialData?.awards_won || '');
-  const [companyName, setCompanyName] = useState(initialData?.company_name || '');
-  const [bicmaNo, setBicmaNo] = useState(initialData?.bicma_license_no || '');
+  const [awardsWon, setAwardsWon] = useState(initialData?.awards_won || '');
+  const [companyName] = useState(initialData?.company_name || '');
+  const [bicmaNo] = useState(initialData?.bicma_license_no || '');
   const [socials] = useState(
     initialData?.social_links || { facebook: '', youtube: '', tiktok: '', twitter: '' }
   );
@@ -94,11 +95,25 @@ export function MemberRegistrationForm({
   const [paymentMode, setPaymentMode] = useState(initialData?.payment_mode || 'monthly_debit');
   const [txnId, setTxnId] = useState(initialData?.payment_txn_id || '');
   const [photoUrl, setPhotoUrl] = useState(initialData?.passport_photo_url || '');
-  const [mandateUrl, setMandateUrl] = useState(initialData?.debit_mandate_url || '');
-  const [receiptUrl, setReceiptUrl] = useState(initialData?.payment_receipt_url || '');
+  const [mandateUrl] = useState(initialData?.debit_mandate_url || '');
+  const [receiptUrl] = useState(initialData?.payment_receipt_url || '');
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+
+  const dzongkhags = useMemo(
+    () => Array.from(new Set(locations.map((l) => l.dzongkhag))).sort(),
+    [locations]
+  );
+  const permGewogs = useMemo(
+    () => locations.filter((l) => l.dzongkhag === permDz).map((l) => l.name),
+    [locations, permDz]
+  );
+  const presGewogs = useMemo(
+    () => locations.filter((l) => l.dzongkhag === presDz).map((l) => l.name),
+    [locations, presDz]
+  );
+
   const selectedType = useMemo(
     () => membershipTypes.find((t) => t.id === typeId),
     [membershipTypes, typeId]
@@ -132,13 +147,13 @@ export function MemberRegistrationForm({
       member_group_code: selectedCategory?.code || 'film_workers',
       primary_fee_tier_id: activeTier.id,
       professional_category: activeTier.designation,
-      secondary_tier_ids: secondaryTiers,
+      secondary_tier_ids: [],
       full_name: fullName,
       stage_name: stageName,
       cid_number: cidNumber,
       phone,
       email,
-      public_email: publicEmail,
+      public_email: publicEmail || email,
       date_of_birth: dob,
       gender,
       permanent_dzongkhag: permDz,
@@ -178,345 +193,427 @@ export function MemberRegistrationForm({
     router.push('/admin/members');
     router.refresh();
   }
+
+  const inputCls =
+    'w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-amber-600 focus:outline-none';
+  const labelCls = 'mb-0.5 block text-[11px] font-bold text-zinc-700';
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 pb-24">
+    <form onSubmit={handleSubmit} className="space-y-4">
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+        <div className="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700">
           {errorMsg}
         </div>
       )}
 
-      <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs sm:p-6">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold text-zinc-900">1. Membership Classification</h3>
-          <span className="rounded-lg bg-amber-50 px-3 py-1 text-xs font-bold text-amber-900 ring-1 ring-amber-200">
-            Registration Fee: Nu. {feeAmount.toLocaleString()}
-          </span>
-        </div>
-
-        <label className="mb-1.5 block text-xs font-medium text-zinc-700">
-          Primary Membership Type *
-        </label>
-        <div className="mb-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          {membershipTypes.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTypeId(t.id)}
-              className={`rounded-xl border p-3 text-left transition-all ${
-                typeId === t.id
-                  ? 'border-amber-600 bg-amber-50/70 ring-1 ring-amber-600'
-                  : 'border-zinc-200 hover:border-zinc-300'
-              }`}
-            >
-              <div className="text-sm font-bold text-zinc-900">{t.name}</div>
-              <div className="mt-0.5 text-[11px] text-zinc-500">
-                {t.requires_renewal ? 'Annual Renewal' : 'Lifetime • No Expiry'}
-              </div>
-            </button>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Broad Category (4 Groups) *
-            </label>
-            <select
-              value={categoryId}
-              onChange={(e) => {
-                setCategoryId(e.target.value);
-                setTierId('');
-              }}
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-amber-600 focus:outline-none"
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </select>
+      {/* 3 Equal-Height Side-by-Side Cards Matching Public Update Profile */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* CARD 1: PERSONAL & CONTACT */}
+        <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
+          <div className="flex items-center justify-between bg-[#2C1A12] px-4 py-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              1. Personal & Contact
+            </h3>
+            <span className="text-[10px] font-bold text-amber-200">
+              Fee: Nu. {feeAmount.toLocaleString()}
+            </span>
           </div>
 
-          <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              Primary Designation (26 Roles) *
-            </label>
-            <select
-              value={activeTier?.id || ''}
-              onChange={(e) => setTierId(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:border-amber-600 focus:outline-none"
-            >
-              {filteredTiers.map((ft) => (
-                <option key={ft.id} value={ft.id}>
-                  {ft.designation}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">
-              FAB ID (Auto FAB01+ if blank)
-            </label>
-            <input
-              type="text"
-              value={fabId}
-              onChange={(e) => setFabId(e.target.value.toUpperCase())}
-              placeholder="Auto (e.g. FAB01)"
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Status *</label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as typeof status)}
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="suspended">Suspended</option>
-              <option value="resigned">Resigned</option>
-              <option value="deceased">Deceased</option>
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Joined Date *</label>
-            <input
-              type="date"
-              required
-              value={joinedDate}
-              onChange={(e) => setJoinedDate(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
-            />
-          </div>
-
-          {selectedType?.requires_renewal && (
+          <div className="grid grid-cols-2 gap-2.5 p-4">
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-700">Expiry Date *</label>
+              <label className={labelCls}>Legal Name (CID) *</label>
+              <input
+                type="text"
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Stage / Screen Name</label>
+              <input
+                type="text"
+                value={stageName}
+                onChange={(e) => setStageName(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>CID Number *</label>
+              <input
+                type="text"
+                maxLength={11}
+                value={cidNumber}
+                onChange={(e) => setCidNumber(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Date of Birth</label>
               <input
                 type="date"
-                required
-                value={expiryDate}
-                onChange={(e) => setExpiryDate(e.target.value)}
-                className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                value={dob}
+                onChange={(e) => setDob(e.target.value)}
+                className={inputCls}
               />
             </div>
-          )}
-        </div>
-        {isCompanyCategory && (
-          <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-zinc-50 p-4 sm:grid-cols-2">
+
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-700">
-                Production Company Name *
-              </label>
+              <label className={labelCls}>Gender *</label>
+              <select
+                value={gender}
+                onChange={(e) => setGender(e.target.value)}
+                className={inputCls}
+              >
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+
+            <div>
+              <label className={labelCls}>Mobile No. *</label>
               <input
-                type="text"
+                type="tel"
                 required
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="e.g. KRD Films"
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className={inputCls}
               />
             </div>
+
+            <div className="col-span-2">
+              <label className={labelCls}>Email Address *</label>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
             <div>
-              <label className="mb-1 block text-xs font-medium text-zinc-700">
-                BICMA License No. (Optional)
-              </label>
+              <label className={labelCls}>Membership Type</label>
+              <select
+                value={typeId}
+                onChange={(e) => setTypeId(e.target.value)}
+                className={inputCls}
+              >
+                {membershipTypes.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="min-w-0">
+              <label className={labelCls}>Status / FAB ID</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <select
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as typeof status)}
+                  className={`${inputCls} min-w-0 px-2`}
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                  <option value="suspended">Suspended</option>
+                  <option value="resigned">Resigned</option>
+                  <option value="deceased">Deceased</option>
+                </select>
+                <input
+                  type="text"
+                  value={fabId}
+                  onChange={(e) => setFabId(e.target.value.toUpperCase())}
+                  placeholder="FAB ID"
+                  className={`${inputCls} min-w-0 px-2 font-mono`}
+                />
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+        {/* CARD 2: PERMANENT & PRESENT ADDRESS */}
+        <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
+          <div className="bg-[#2C1A12] px-4 py-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              2. Permanent & Present Address
+            </h3>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 p-4">
+            <div>
+              <label className={labelCls}>Perm. Dzongkhag *</label>
+              <select
+                value={permDz}
+                onChange={(e) => {
+                  setPermDz(e.target.value);
+                  setPermGw('');
+                }}
+                className={inputCls}
+              >
+                <option value="">Select</option>
+                {dzongkhags.map((dz) => (
+                  <option key={dz} value={dz}>
+                    {dz}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelCls}>Perm. Gewog</label>
+              <select
+                value={permGw}
+                onChange={(e) => setPermGw(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">Select</option>
+                {permGewogs.map((gw) => (
+                  <option key={gw} value={gw}>
+                    {gw}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelCls}>Perm. Village</label>
               <input
                 type="text"
-                value={bicmaNo}
-                onChange={(e) => setBicmaNo(e.target.value)}
+                value={permVl}
+                onChange={(e) => setPermVl(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Joined Date</label>
+              <input
+                type="date"
+                value={joinedDate}
+                onChange={(e) => setJoinedDate(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div className="col-span-2 py-0.5">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-medium text-zinc-700">
+                <input
+                  type="checkbox"
+                  checked={sameAddress}
+                  onChange={(e) => setSameAddress(e.target.checked)}
+                  className="rounded border-zinc-300"
+                />
+                Present address same as permanent
+              </label>
+            </div>
+
+            <div>
+              <label className={labelCls}>Pres. Dzongkhag *</label>
+              <select
+                disabled={sameAddress}
+                value={sameAddress ? permDz : presDz}
+                onChange={(e) => {
+                  setPresDz(e.target.value);
+                  setPresGw('');
+                }}
+                className={`${inputCls} disabled:bg-zinc-100`}
+              >
+                <option value="">Select</option>
+                {dzongkhags.map((dz) => (
+                  <option key={dz} value={dz}>
+                    {dz}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelCls}>Pres. Gewog / Thromde</label>
+              <select
+                disabled={sameAddress}
+                value={sameAddress ? permGw : presGw}
+                onChange={(e) => setPresGw(e.target.value)}
+                className={`${inputCls} disabled:bg-zinc-100`}
+              >
+                <option value="">Select</option>
+                {(sameAddress ? permGewogs : presGewogs).map((gw) => (
+                  <option key={gw} value={gw}>
+                    {gw}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="col-span-2">
+              <label className={labelCls}>Present Locality / Village</label>
+              <input
+                type="text"
+                disabled={sameAddress}
+                value={sameAddress ? permVl : presVl}
+                onChange={(e) => setPresVl(e.target.value)}
+                className={`${inputCls} disabled:bg-zinc-100`}
+              />
+            </div>
+          </div>
+        </section>
+        {/* CARD 3: BMDB PROFILE & PHOTO */}
+        <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
+          <div className="flex items-center justify-between bg-[#2C1A12] px-4 py-2.5">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
+              3. BMDB Profile & Photo
+            </h3>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-white">
+              <input
+                type="checkbox"
+                checked={isPro}
+                onChange={(e) => setIsPro(e.target.checked)}
+                className="rounded border-amber-400"
+              />
+              Public BMDB
+            </label>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 p-4">
+            <div>
+              <label className={labelCls}>Primary Craft *</label>
+              <select
+                value={activeTier?.id || ''}
+                onChange={(e) => setTierId(e.target.value)}
+                className={inputCls}
+              >
+                {filteredTiers.map((ft) => (
+                  <option key={ft.id} value={ft.id}>
+                    {ft.designation}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className={labelCls}>Experience</label>
+              <input
+                type="text"
+                value={experience}
+                onChange={(e) => setExperience(e.target.value)}
+                placeholder="10"
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Education Level</label>
+              <input
+                type="text"
+                value={education}
+                onChange={(e) => setEducation(e.target.value)}
+                placeholder="BA"
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Awards Won</label>
+              <input
+                type="text"
+                value={awardsWon}
+                onChange={(e) => setAwardsWon(e.target.value)}
                 placeholder="Optional"
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm"
+                className={inputCls}
+              />
+            </div>
+
+            <div className="col-span-2">
+              <label className={labelCls}>Short Bio & Filmography</label>
+              <textarea
+                rows={2}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Broad Category</label>
+              <select
+                value={categoryId}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  setTierId('');
+                }}
+                className={inputCls}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="min-w-0">
+              <label className={labelCls}>Payment / Txn ID</label>
+              <div className="grid grid-cols-2 gap-1.5">
+                <select
+                  value={paymentMode}
+                  onChange={(e) => setPaymentMode(e.target.value)}
+                  className={`${inputCls} min-w-0 px-2`}
+                >
+                  <option value="monthly_debit">Debit</option>
+                  <option value="mbob">mBoB</option>
+                  <option value="bank_transfer">Bank</option>
+                  <option value="cash">Cash</option>
+                </select>
+                <input
+                  type="text"
+                  value={txnId}
+                  onChange={(e) => setTxnId(e.target.value)}
+                  placeholder="Txn ID"
+                  className={`${inputCls} min-w-0 px-2`}
+                />
+              </div>
+            </div>
+
+
+            <div className="col-span-2 pt-0.5">
+              <FileUploadField
+                label="Profile / Passport Photo"
+                folder="members"
+                accept="image/*"
+                value={photoUrl}
+                onUploaded={setPhotoUrl}
+                hint="Clear headshot for FAB ID & directory"
               />
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      </div>
 
-      <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs sm:p-6">
-        <h3 className="text-base font-bold text-zinc-900">2. Personal Identity & Bhutan Address</h3>
+      {/* Bottom Action Bar Matching Public Profile */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-5 py-3 shadow-xs">
+        <p className="text-xs text-zinc-600">
+          Registration Fee Due:{' '}
+          <strong className="text-[#2C1A12]">
+            Nu. {feeAmount.toLocaleString()}
+          </strong>
+        </p>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Full Name (CID) *</label>
-            <input type="text" required value={fullName} onChange={(e) => setFullName(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Stage / Screen Name</label>
-            <input type="text" value={stageName} onChange={(e) => setStageName(e.target.value)}
-              placeholder="e.g. KRD, Tandin B" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">CID Number (11 Digits)</label>
-            <input type="text" maxLength={11} value={cidNumber} onChange={(e) => setCidNumber(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Date of Birth</label>
-            <input type="date" value={dob} onChange={(e) => setDob(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Gender</label>
-            <select value={gender} onChange={(e) => setGender(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm">
-              <option value="Male">Male</option>
-              <option value="Female">Female</option>
-              <option value="Other">Other</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Mobile Phone *</label>
-            <input type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)}
-              placeholder="17XXXXXX" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Private Email</label>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Public Directory Email</label>
-            <input type="email" value={publicEmail} onChange={(e) => setPublicEmail(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-        </div>
-
-        <div className="border-t border-zinc-100 pt-4">
-          <BhutanLocationSelect
-            labelPrefix="Permanent"
-            locations={locations}
-            dzongkhag={permDz}
-            gewog={permGw}
-            village={permVl}
-            onDzongkhagChange={setPermDz}
-            onGewogChange={setPermGw}
-            onVillageChange={setPermVl}
-          />
-        </div>
-
-
-        <div className="space-y-3 border-t border-zinc-100 pt-4">
-          <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-700">
-            <input
-              type="checkbox"
-              checked={sameAddress}
-              onChange={(e) => setSameAddress(e.target.checked)}
-              className="rounded border-zinc-300"
-            />
-            Present address is the same as Permanent address
-          </label>
-
-          {!sameAddress && (
-            <BhutanLocationSelect
-              labelPrefix="Present"
-              locations={locations}
-              dzongkhag={presDz}
-              gewog={presGw}
-              village={presVl}
-              onDzongkhagChange={setPresDz}
-              onGewogChange={setPresGw}
-              onVillageChange={setPresVl}
-            />
-          )}
-        </div>
-      </section>
-      <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold text-zinc-900">3. Public BMDB Profile & Documents</h3>
-          <label className="inline-flex items-center gap-2 text-xs font-semibold text-zinc-700">
-            <input
-              type="checkbox"
-              checked={isPro}
-              onChange={(e) => setIsPro(e.target.checked)}
-              className="rounded border-zinc-300"
-            />
-            Publish to Public BMDB Directory
-          </label>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Education Level</label>
-            <input type="text" value={education} onChange={(e) => setEducation(e.target.value)}
-              placeholder="e.g. BA in Arts" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Experience (Years)</label>
-            <input type="text" value={experience} onChange={(e) => setExperience(e.target.value)}
-              placeholder="e.g. 10" className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-medium text-zinc-700">Biography Summary</label>
-          <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)}
-            className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Payment Mode</label>
-            <select value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm">
-              <option value="monthly_debit">Monthly Bank Debit Mandate</option>
-              <option value="mbob">mBoB / Mobile Banking</option>
-              <option value="bank_transfer">Bank Transfer</option>
-              <option value="cash">Cash</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-zinc-700">Transaction / Reference ID</label>
-            <input type="text" value={txnId} onChange={(e) => setTxnId(e.target.value)}
-              className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 pt-2 sm:grid-cols-3">
-          <FileUploadField
-            label="Passport Photo"
-            folder="members"
-            accept="image/*"
-            value={photoUrl}
-            onUploaded={setPhotoUrl}
-            hint="JPG/PNG headshot"
-          />
-          <FileUploadField
-            label="Debit Mandate Upload"
-            folder="mandates"
-            accept="image/*,.pdf"
-            value={mandateUrl}
-            onUploaded={setMandateUrl}
-            hint="Signed bank mandate"
-          />
-          <FileUploadField
-            label="Payment Receipt Upload"
-            folder="receipts"
-            accept="image/*,.pdf"
-            value={receiptUrl}
-            onUploaded={setReceiptUrl}
-            hint="mBoB or bank slip"
-          />
-        </div>
-      </section>
-
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur-xs lg:left-64">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4">
-          <div className="text-xs text-zinc-600 sm:text-sm">
-            Fee Due: <strong className="text-zinc-900">Nu. {feeAmount.toLocaleString()}</strong>
-          </div>
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-xl bg-amber-700 px-5 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-amber-800 disabled:opacity-50"
-          >
-            {submitting ? 'Saving...' : initialData?.id ? 'Update Member' : 'Save & Register Member'}
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="rounded-lg bg-[#2C1A12] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#3E261B] disabled:opacity-50"
+        >
+          {submitting
+            ? 'Saving...'
+            : initialData?.id
+            ? 'Save Profile Changes →'
+            : 'Save & Register Member →'}
+        </button>
       </div>
     </form>
   );

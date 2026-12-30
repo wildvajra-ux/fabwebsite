@@ -40,19 +40,19 @@ export default async function EditMemberPage({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-4">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3">
         <div>
-          <span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-900">
+          <span className="inline-flex items-center rounded bg-amber-100 px-2 py-0.5 font-mono text-xs font-bold text-amber-900">
             {memberRes.data.fab_member_id}
           </span>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-zinc-900 sm:text-2xl">
+          <h2 className="mt-1 font-[family-name:var(--font-oswald)] text-2xl font-bold uppercase tracking-tight text-[#2C1A12]">
             Edit Member: {memberRes.data.full_name}
           </h2>
         </div>
         <Link
           href="/admin/members"
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50"
         >
           ← Back to Directory
         </Link>

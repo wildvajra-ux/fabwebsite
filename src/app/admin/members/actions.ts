@@ -38,3 +38,17 @@ export async function deleteMemberAction(memberId: string) {
   revalidatePath('/bmdb/professionals');
   return { success: true };
 }
+
+export async function markMemberReviewedAction(id: string) {
+  const supabase = await createServerSupabase();
+  const { error } = await supabase
+    .from('members')
+    .update({ admin_notes: 'Reviewed by Admin' })
+    .eq('id', id);
+
+  if (error) {
+    return { error: error.message };
+  }
+  revalidatePath('/admin/members');
+  return { ok: true };
+}

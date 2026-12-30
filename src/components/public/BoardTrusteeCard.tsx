@@ -12,15 +12,19 @@ export interface BoardMember {
   bio: string;
   isFeatured?: boolean;
   facebookUrl?: string;
+  instagramUrl?: string;
+  youtubeUrl?: string;
   tiktokUrl?: string;
+  websiteUrl?: string;
   email?: string;
 }
 
-function FacebookIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+
+function FacebookIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      fill="currentColor"
+      fill="#1877F2"
       aria-hidden="true"
       className={className}
     >
@@ -29,33 +33,104 @@ function FacebookIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
   );
 }
 
-function TikTokIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+function TikTokIcon({
+  className = 'h-4 w-4',
+  variant = 'light',
+}: {
+  className?: string;
+  variant?: 'dark' | 'light';
+}) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path
+        fill="#25F4EE"
+        d="M18.59 5.69a4.83 4.83 0 0 1-3.77-4.25V1h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V8.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 4 19.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"
+      />
+      <path
+        fill="#FE2C55"
+        d="M20.39 7.49a4.83 4.83 0 0 1-3.77-4.25V2.8h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V10.2a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5.8 20.9a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"
+      />
+      <path
+        fill={variant === 'dark' ? '#FFFFFF' : '#000000'}
+        d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z"
+      />
     </svg>
   );
 }
 
-function MailIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
+function MailIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path
+        fill="#4285F4"
+        d="M2 6.5v11A1.5 1.5 0 0 0 3.5 19H6v-8.2L2 7.8V6.5z"
+      />
+      <path
+        fill="#34A853"
+        d="M22 6.5v11a1.5 1.5 0 0 1-1.5 1.5H18v-8.2l4-3V6.5z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M18 10.8V6.2l2.2-1.65A1.5 1.5 0 0 1 22 5.75v2.05l-4 3z"
+      />
+      <path
+        fill="#EA4335"
+        d="M6 10.8V6.2l6 4.5 6-4.5v4.6l-6 4.5-6-4.5z"
+      />
+      <path
+        fill="#C5221F"
+        d="M2 5.75a1.5 1.5 0 0 1 1.8-1.2L6 6.2v4.6l-4-3V5.75z"
+      />
+    </svg>
+  );
+}
+
+function InstagramIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <defs>
+        <radialGradient id="igGrad" cx="30%" cy="107%" r="150%">
+          <stop offset="0%" stopColor="#fdf497" />
+          <stop offset="5%" stopColor="#fdf497" />
+          <stop offset="45%" stopColor="#fd5949" />
+          <stop offset="60%" stopColor="#d6249f" />
+          <stop offset="90%" stopColor="#285AEB" />
+        </radialGradient>
+      </defs>
+      <rect width="20" height="20" x="2" y="2" rx="5" fill="url(#igGrad)" />
+      <circle cx="12" cy="12" r="4.2" fill="none" stroke="#FFFFFF" strokeWidth="1.8" />
+      <circle cx="17.2" cy="6.8" r="1.2" fill="#FFFFFF" />
+    </svg>
+  );
+}
+
+function YouTubeIcon({ className = 'h-4 w-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path
+        fill="#FF0000"
+        d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8z"
+      />
+      <path fill="#FFFFFF" d="M9.6 15.6V8.4l6.3 3.6-6.3 3.6z" />
+    </svg>
+  );
+}
+
+function WebsiteIcon({ className = 'h-4 w-4' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
       fill="none"
-      stroke="currentColor"
+      stroke="#0284C7"
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
       className={className}
     >
-      <rect width="20" height="16" x="2" y="4" rx="2" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20" />
+      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
     </svg>
   );
 }
@@ -67,48 +142,99 @@ function SocialLinks({
   member: BoardMember;
   variant?: 'dark' | 'light';
 }) {
-  const fbHref = member.facebookUrl || 'https://facebook.com';
-  const ttHref = member.tiktokUrl || 'https://tiktok.com';
-  const emailHref = member.email ? `mailto:${member.email}` : '#';
+  const hasFb = Boolean(member.facebookUrl && member.facebookUrl !== 'https://facebook.com');
+  const hasIg = Boolean(member.instagramUrl);
+  const hasYt = Boolean(member.youtubeUrl);
+  const hasTt = Boolean(member.tiktokUrl && member.tiktokUrl !== 'https://tiktok.com');
+  const hasWeb = Boolean(member.websiteUrl);
+  const hasEmail = Boolean(member.email);
 
   const baseClass =
     variant === 'dark'
-      ? 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-300/30 bg-white/10 text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25 hover:text-white'
-      : 'inline-flex h-7 w-7 items-center justify-center rounded-md border border-zinc-200 bg-[#F3F4F7] text-zinc-700 transition hover:border-[#2C1A12] hover:bg-[#2C1A12] hover:text-white';
+      ? 'inline-flex h-8 w-8 items-center justify-center rounded-lg bg-transparent transition hover:scale-110 hover:bg-white/10'
+      : 'inline-flex h-7 w-7 items-center justify-center rounded-md bg-transparent transition hover:scale-110 hover:bg-zinc-100';
+
+  const iconSize = variant === 'dark' ? 'h-5 w-5' : 'h-4 w-4';
+
+  // Fallback to default icons if a member has no specific links configured yet
+  const showDefaults = !hasFb && !hasIg && !hasYt && !hasTt && !hasWeb && !hasEmail;
 
   return (
-    <div className="flex items-center justify-center gap-1.5">
-      <a
-        href={fbHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${member.name} on Facebook`}
-        title="Facebook"
-        className={baseClass}
-      >
-        <FacebookIcon />
-      </a>
-      <a
-        href={ttHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${member.name} on TikTok`}
-        title="TikTok"
-        className={baseClass}
-      >
-        <TikTokIcon />
-      </a>
-      <a
-        href={emailHref}
-        aria-label={`Email ${member.name}`}
-        title={member.email || 'Email'}
-        className={baseClass}
-      >
-        <MailIcon />
-      </a>
+    <div className="flex flex-wrap items-center justify-center gap-1.5">
+      {(hasFb || showDefaults) && (
+        <a
+          href={member.facebookUrl || 'https://facebook.com'}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${member.name} on Facebook`}
+          title="Facebook"
+          className={baseClass}
+        >
+          <FacebookIcon className={iconSize} />
+        </a>
+      )}
+      {hasIg && (
+        <a
+          href={member.instagramUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${member.name} on Instagram`}
+          title="Instagram"
+          className={baseClass}
+        >
+          <InstagramIcon className={iconSize} />
+        </a>
+      )}
+      {hasYt && (
+        <a
+          href={member.youtubeUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${member.name} on YouTube`}
+          title="YouTube"
+          className={baseClass}
+        >
+          <YouTubeIcon className={iconSize} />
+        </a>
+      )}
+      {(hasTt || showDefaults) && (
+        <a
+          href={member.tiktokUrl || 'https://tiktok.com'}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${member.name} on TikTok`}
+          title="TikTok"
+          className={baseClass}
+        >
+          <TikTokIcon className={iconSize} variant={variant} />
+        </a>
+      )}
+      {hasWeb && (
+        <a
+          href={member.websiteUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${member.name} Website`}
+          title="Website"
+          className={baseClass}
+        >
+          <WebsiteIcon className={iconSize} />
+        </a>
+      )}
+      {(hasEmail || showDefaults) && (
+        <a
+          href={member.email ? `mailto:${member.email}` : '#'}
+          aria-label={`Email ${member.name}`}
+          title={member.email || 'Email'}
+          className={baseClass}
+        >
+          <MailIcon className={iconSize} />
+        </a>
+      )}
     </div>
   );
 }
+
 
 export function BoardTrusteeCard({ member }: { member: BoardMember }) {
   const [expanded, setExpanded] = useState(false);

@@ -56,10 +56,11 @@ const TRUSTEES: BoardMember[] = [
     role: 'Board Trustee — Production Category',
     categoryBadge: 'Production Category',
     photoUrl: '/board-karma-jerry.jpg',
-    facebookUrl: 'https://facebook.com',
-    tiktokUrl: 'https://tiktok.com',
+    facebookUrl: 'https://www.facebook.com/profile.php?id=100064690688887',
+    instagramUrl: 'https://www.instagram.com/karma_jerry',
+    youtubeUrl: 'https://www.youtube.com/@karmajerrry',
     email: 'Karmajerry321@gmail.com',
-    bio: 'Karma (Jerry) is an acclaimed, self-taught Bhutanese film director, producer, choreographer, and actor. Beginning his career in 2008 as a choreographer before making his directorial debut with the hit Nga Mr. Perfect, he has delivered numerous blockbuster films—including Choelo Dorji, Dhew Sanja, Dobchu, and MNG—and collaborated with FAB on socially driven cinema such as Genkhu. A multi-time National Film Award winner for Best Director, Best Choreographer, and Best Film, he is widely recognized for launching emerging young talent.',
+    bio: 'Karma Jerry is an established Bhutanese filmmaker with over 18 years of experience in the Bhutanese film industry. Since beginning his career in 2008, he has worked across directing, choreography, editing and film production, contributing to numerous Bhutanese cinematic productions. He is the founder of Karma Jerry Cinema (KJC), established in 2015, and has directed 29 films, choreographed over 80 films, edited 26 films and produced six films. His creative contributions have earned him multiple industry accolades, including two Best Director Awards, nine Best Choreographer Awards and two Best Film Editor Awards. His film Dobchu was awarded Best Film of the Year at the Bhutan National Film Awards 2026. He received professional training in Film Directing from the National Film School of Denmark and has participated in several KOICA capacity-building programmes for the Bhutanese film industry. A member of the Film Association of Bhutan since 2008, Karma Jerry remains committed to advancing Bhutanese cinema through creative storytelling, quality filmmaking and professional collaboration.',
   },
   {
     id: 'kinzang-dema',
@@ -67,10 +68,10 @@ const TRUSTEES: BoardMember[] = [
     role: 'Board Trustee — Production Category',
     categoryBadge: 'Production Category',
     photoUrl: '/board-kinzang-dema.jpg',
-    facebookUrl: 'https://facebook.com',
-    tiktokUrl: 'https://tiktok.com',
-    email: 'demakinzang.KD@gmail.com',
-    bio: 'Kinzang Dema is an accomplished Bhutanese actress, film producer, and active member of the Film Association of Bhutan (FAB). She began her screen career making her debut as the leading actress in Jalam Ghi Ashi, before expanding her creative work behind the camera into film production—spearheading projects such as Dhunghey Parigam. Beyond her artistic contributions, Dema is also recognized for her civic dedication and frontline volunteer service.',
+    youtubeUrl: 'www.youtube.com/@jamyangpicturesentertainme1435',
+    websiteUrl: 'https://kaldenhimalayantravels.com',
+    email: 'demakinzang.kd@gmail.com',
+    bio: 'Kinzang Dema is a Bhutanese filmmaker, director, producer, screenwriter and actor whose involvement in the Bhutanese film industry dates back to 2008. Beginning her career as a supporting actor in Seday, she has expanded her creative work across acting, screenwriting, directing and film production. She is the founder of Jamyang Pictures Entertainment, established in 2018, through which she develops and produces feature films and digital content. Her selected works include Burusuru – The Whisper, Jangkho Once Again, Gazoom: The Fake Smile and the YouTube drama series Zuukee – A Sister’s Love. In addition to filmmaking, she founded Kalden Himalayan Travels, bringing together her entrepreneurial and management experience. She has received professional training in scriptwriting, film direction and production through KOICA capacity-building programmes. A member of the Board of Trustees of the Film Association of Bhutan, Kinzang Dema remains committed to developing Bhutanese stories and contributing to the growth of the country’s film industry. (Studio Email: jpentertainments123@gmail.com)',
   },
 
   // Independent Category (2)
@@ -80,11 +81,11 @@ const TRUSTEES: BoardMember[] = [
     role: 'Board Trustee — Independent Category',
     categoryBadge: 'Independent Category',
     photoUrl: '/board-sonam-yangzom.jpg',
-    facebookUrl: 'https://facebook.com',
-    tiktokUrl: 'https://tiktok.com',
+    youtubeUrl: 'https://www.youtube.com/@Dis coveryHimalayas',
     email: 'discoveryhimalayas2@gmail.com',
-    bio: 'Sonam Yangzom is an award-winning Bhutanese filmmaker, director, and journalist. Fluent in Dzongkha, English, and several local dialects, she made her feature film directorial debut with When We Chat and has directed acclaimed documentaries and films including Butterfly Bhutan, The Curse, and Lyonpo. Her environmental documentary Butterfly Bhutan earned Best Short Documentary at Beskop Tshechu and the ICIMOD Mountain Film Award in Kathmandu.',
+    bio: 'Sonam Yangzom is an award-winning Bhutanese filmmaker, producer and journalist with over 15 years of experience documenting Bhutan’s culture, environment and social issues. As the founder and Lead Director/Producer of Discovery Himalayas, established in 2010, she has directed, written and produced more than 40 documentaries, feature films, television series and institutional productions. Her notable works include Butterfly Bhutan, produced for NHK Japan, The Curse, Lyonpo and When We Chat. Her filmmaking has also contributed to environmental conservation, cultural preservation, public health awareness and community development through collaborations with international organisations, government institutions and development agencies. Her work has received international recognition, including the Production Grant from Tokyo Docs for Butterfly Bhutan, the Mountain Film Award at ICIMOD/KIMFF 2025, and Best Documentary awards for The Curse and Lyonpo. Her films have also featured in international film festivals across Asia and beyond. With a strong commitment to preserving Bhutanese heritage and amplifying community voices, Sonam continues to contribute to the development of Bhutanese documentary filmmaking and its international presence.',
   },
+
   {
     id: 'tashi-dendup',
     name: 'Tashi Dendup',
@@ -132,7 +133,13 @@ export default function BoardOfTrusteesPage() {
       jobTitle: person.role,
       description: person.bio,
       ...(person.email ? { email: person.email } : {}),
-      sameAs: [person.facebookUrl, person.tiktokUrl].filter(
+      sameAs: [
+        person.facebookUrl,
+        person.instagramUrl,
+        person.youtubeUrl,
+        person.tiktokUrl,
+        person.websiteUrl,
+      ].filter(
         (url): url is string =>
           Boolean(url) &&
           url !== 'https://facebook.com' &&

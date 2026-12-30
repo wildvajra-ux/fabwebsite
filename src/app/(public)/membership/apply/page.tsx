@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { createServerSupabase } from '@/lib/supabase/server';
 import { MemberApplicationForm } from '@/components/public/MemberApplicationForm';
+
 
 export const metadata: Metadata = {
   title: 'New Member Registration — Film Association of Bhutan',
@@ -8,7 +10,13 @@ export const metadata: Metadata = {
     'Register online as a new member of the Film Association of Bhutan (FAB) and publish your profile to the Bhutan Movie Database (BMDB).',
 };
 
-export default function ApplyNewMembershipPage() {
+export default async function ApplyNewMembershipPage() {
+  const supabase = await createServerSupabase();
+  const { data: locations } = await supabase
+    .from('bhutan_locations')
+    .select('dzongkhag, name')
+    .order('name');
+
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-12">
       {/* Clean Header without Redundant Sub-Nav Pills */}
@@ -82,7 +90,7 @@ export default function ApplyNewMembershipPage() {
       </div>
 
       <div className="mt-5">
-        <MemberApplicationForm mode="apply" />
+        <MemberApplicationForm mode="apply" initialLocations={locations ?? []} />
       </div>
     </div>
   );

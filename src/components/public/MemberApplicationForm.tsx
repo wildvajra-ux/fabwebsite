@@ -1,16 +1,13 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 import { FileUploadField } from '@/components/admin/FileUploadField';
-
-const DZONGKHAGS = [
-  'Bumthang', 'Chhukha', 'Dagana', 'Gasa', 'Haa',
-  'Lhuntse', 'Mongar', 'Paro', 'Pema Gatshel', 'Punakha',
-  'Samdrup Jongkhar', 'Samtse', 'Sarpang', 'Thimphu', 'Trashigang',
-  'Trashi Yangtse', 'Trongsa', 'Tsirang', 'Wangdue Phodrang', 'Zhemgang',
-];
+import {
+  submitPublicMemberAction,
+  getBhutanLocationsAction,
+} from '@/app/(public)/membership/actions';
 
 const CRAFT_CATEGORIES = [
   'Actor / Actress',
@@ -25,6 +22,11 @@ const CRAFT_CATEGORIES = [
   'Student / Emerging Filmmaker',
 ];
 
+interface LocationRow {
+  dzongkhag: string;
+  name: string;
+}
+
 export interface MemberFormInitialData {
   id?: string;
   fab_member_id?: string | null;
@@ -38,7 +40,6 @@ export interface MemberFormInitialData {
   permanent_dzongkhag?: string | null;
   permanent_gewog?: string | null;
   permanent_village?: string | null;
-  permanent_address?: string | null;
   present_dzongkhag?: string | null;
   present_gewog?: string | null;
   present_village?: string | null;
@@ -58,21 +59,26 @@ interface MemberApplicationFormProps {
   mode?: 'apply' | 'update';
   initialData?: MemberFormInitialData | null;
   isRenewal?: boolean;
+  initialLocations?: LocationRow[];
 }
 
 type FieldErrors = Record<string, string>;
+
 export function MemberApplicationForm({
   mode = 'apply',
   initialData = null,
-  isRenewal = false,
+  initialLocations = [],
 }: MemberApplicationFormProps) {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [locations, setLocations] = useState<LocationRow[]>(initialLocations);
 
   // Col 1: Personal & Contact
   const [fullName, setFullName] = useState(initialData?.full_name || '');
   const [stageName, setStageName] = useState(initialData?.stage_name || '');
   const [cidNumber, setCidNumber] = useState(initialData?.cid_number || '');
-  const [dob, setDob] = useState(initialData?.date_of_birth || '');
+  const [dob, setDob] = useState(
+    initialData?.date_of_birth ? String(initialData.date_of_birth).slice(0, 10) : ''
+  );
   const [gender, setGender] = useState(initialData?.gender || '');
   const [phone, setPhone] = useState(initialData?.phone || '');
   const [email, setEmail] = useState(initialData?.email || '');
@@ -81,7 +87,6 @@ export function MemberApplicationForm({
   const [permDzongkhag, setPermDzongkhag] = useState(initialData?.permanent_dzongkhag || '');
   const [permGewog, setPermGewog] = useState(initialData?.permanent_gewog || '');
   const [permVillage, setPermVillage] = useState(initialData?.permanent_village || '');
-  const [permAddress, setPermAddress] = useState(initialData?.permanent_address || '');
   const [sameAsPerm, setSameAsPerm] = useState(false);
   const [presDzongkhag, setPresDzongkhag] = useState(initialData?.present_dzongkhag || 'Thimphu');
   const [presGewog, setPresGewog] = useState(initialData?.present_gewog || '');
@@ -97,12 +102,10 @@ export function MemberApplicationForm({
   const [bioSummary, setBioSummary] = useState(initialData?.bio_summary || '');
   const [awardsWon, setAwardsWon] = useState(initialData?.awards_won || '');
   const [websiteUrl, setWebsiteUrl] = useState(initialData?.website_url || '');
-  const [showSocials, setShowSocials] = useState(Boolean(initialData?.social_links));
   const [youtubeUrl, setYoutubeUrl] = useState(initialData?.social_links?.youtube || '');
   const [facebookUrl, setFacebookUrl] = useState(initialData?.social_links?.facebook || '');
   const [tiktokUrl, setTiktokUrl] = useState(initialData?.social_links?.tiktok || '');
-  const [snapchatUrl, setSnapchatUrl] = useState(initialData?.social_links?.snapchat || '');
-  const [twitterUrl, setTwitterUrl] = useState(initialData?.social_links?.twitter || '');
+
   const [photoUrl, setPhotoUrl] = useState(initialData?.passport_photo_url || '');
 
   // Conditional Fee Collection
@@ -120,11 +123,33 @@ export function MemberApplicationForm({
       .from('site_settings')
       .select('bool_value')
       .eq('key', 'collect_membership_fees')
-      .single()
+      .maybeSingle()
       .then(({ data }) => {
         if (data) setCollectFees(Boolean(data.bool_value));
       });
-  }, []);
+
+    if (initialLocations.length === 0) {
+      getBhutanLocationsAction().then((rows) => {
+        if (rows.length > 0) setLocations(rows);
+      });
+    }
+  }, [initialLocations.length]);
+
+  const dzongkhags = useMemo(
+    () => Array.from(new Set(locations.map((l) => l.dzongkhag))).sort(),
+    [locations]
+  );
+
+  const permGewogs = useMemo(
+    () => locations.filter((l) => l.dzongkhag === permDzongkhag).map((l) => l.name),
+    [locations, permDzongkhag]
+  );
+
+  const presGewogs = useMemo(
+    () => locations.filter((l) => l.dzongkhag === presDzongkhag).map((l) => l.name),
+    [locations, presDzongkhag]
+  );
+
 
   function clearError(field: string) {
     if (fieldErrors[field]) {
@@ -175,94 +200,48 @@ export function MemberApplicationForm({
     }
 
     setSubmitting(true);
-    try {
-      const supabase = createClient();
-      const socialLinksPayload = {
-        ...(youtubeUrl.trim() ? { youtube: youtubeUrl.trim() } : {}),
-        ...(facebookUrl.trim() ? { facebook: facebookUrl.trim() } : {}),
-        ...(tiktokUrl.trim() ? { tiktok: tiktokUrl.trim() } : {}),
-        ...(snapchatUrl.trim() ? { snapchat: snapchatUrl.trim() } : {}),
-        ...(twitterUrl.trim() ? { twitter: twitterUrl.trim() } : {}),
-      };
+    const socialLinksPayload = {
+      ...(youtubeUrl.trim() ? { youtube: youtubeUrl.trim() } : {}),
+      ...(facebookUrl.trim() ? { facebook: facebookUrl.trim() } : {}),
+      ...(tiktokUrl.trim() ? { tiktok: tiktokUrl.trim() } : {}),
+    };
 
-      const payload = {
-        full_name: fullName.trim(),
-        stage_name: stageName.trim() || null,
-        cid_number: cidNumber.replace(/\s+/g, ''),
-        date_of_birth: dob || null,
-        gender: gender || null,
-        phone: phone.trim(),
-        email: email.trim(),
-        public_email: email.trim(),
-        permanent_dzongkhag: permDzongkhag || null,
-        permanent_gewog: permGewog.trim() || null,
-        permanent_village: permVillage.trim() || null,
-        permanent_address: permAddress.trim() || null,
-        present_dzongkhag: presDzongkhag || null,
-        present_gewog: presGewog.trim() || null,
-        present_village: presVillage.trim() || null,
-        professional_category: category,
-        education_level: education.trim() || null,
-        professional_experience: experience.trim() || null,
-        bio_summary: bioSummary.trim() || null,
-        awards_won: awardsWon.trim() || null,
-        website_url: websiteUrl.trim() || null,
-        social_links: socialLinksPayload,
-        passport_photo_url: photoUrl || null,
-        ...(collectFees && receiptUrl ? { payment_receipt_url: receiptUrl } : {}),
-        ...(collectFees && txnId.trim() ? { payment_txn_id: txnId.trim() } : {}),
-        is_film_professional: isFilmPro,
-      };
+    const res = await submitPublicMemberAction({
+      mode,
+      full_name: fullName.trim(),
+      stage_name: stageName.trim() || null,
+      cid_number: cidNumber.replace(/\s+/g, ''),
+      date_of_birth: dob || null,
+      gender: gender || null,
+      phone: phone.trim(),
+      email: email.trim(),
+      permanent_dzongkhag: permDzongkhag || null,
+      permanent_gewog: permGewog.trim() || null,
+      permanent_village: permVillage.trim() || null,
+      present_dzongkhag: (sameAsPerm ? permDzongkhag : presDzongkhag) || null,
+      present_gewog: (sameAsPerm ? permGewog : presGewog).trim() || null,
+      present_village: (sameAsPerm ? permVillage : presVillage).trim() || null,
+      professional_category: category,
+      education_level: education.trim() || null,
+      professional_experience: experience.trim() || null,
+      bio_summary: bioSummary.trim() || null,
+      awards_won: awardsWon.trim() || null,
+      website_url: websiteUrl.trim() || null,
+      social_links: socialLinksPayload,
+      passport_photo_url: photoUrl || null,
+      ...(collectFees && receiptUrl ? { payment_receipt_url: receiptUrl } : {}),
+      ...(collectFees && txnId.trim() ? { payment_txn_id: txnId.trim() } : {}),
+      is_film_professional: isFilmPro,
+    });
 
-      if (mode === 'update') {
-        const { data: ok, error: updateErr } = await supabase.rpc(
-          'update_member_by_cid',
-          {
-            p_cid: cidNumber.replace(/\s+/g, ''),
-            p_stage_name: stageName.trim(),
-            p_phone: phone.trim(),
-            p_email: email.trim(),
-            p_dob: dob || null,
-            p_gender: gender,
-            p_perm_dzongkhag: permDzongkhag,
-            p_perm_gewog: permGewog.trim(),
-            p_perm_village: permVillage.trim(),
-            p_perm_address: permAddress.trim(),
-            p_pres_dzongkhag: presDzongkhag,
-            p_pres_gewog: presGewog.trim(),
-            p_pres_village: presVillage.trim(),
-            p_category: category,
-            p_education: education.trim(),
-            p_experience: experience.trim(),
-            p_bio: bioSummary.trim(),
-            p_awards: awardsWon.trim(),
-            p_website: websiteUrl.trim(),
-            p_social_links: socialLinksPayload,
-            p_is_film_pro: isFilmPro,
-            p_photo_url: photoUrl,
-          }
-        );
-
-        if (updateErr) throw updateErr;
-        if (!ok) throw new Error('Could not update profile.');
-      } else {
-        const { error: insertErr } = await supabase.from('members').insert({
-          ...payload,
-          status: 'pending',
-          admin_notes: 'Online New Member Registration',
-        });
-        if (insertErr) throw insertErr;
-      }
-
-      setSubmitted(true);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Could not save details. Please verify all fields.'
-      );
-    } finally {
-      setSubmitting(false);
+    setSubmitting(false);
+    if (res.error) {
+      setError(res.error);
+      return;
     }
+
+    setSubmitted(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   const inputBase =
@@ -273,7 +252,7 @@ export function MemberApplicationForm({
     return (
       <div className="mx-auto max-w-2xl rounded-xl border border-emerald-200 bg-white p-8 text-center shadow-2xs sm:p-10">
         <span className="inline-block rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
-          {mode === 'update' ? 'Profile Updated \u2713' : 'Application Submitted \u2713'}
+          {mode === 'update' ? 'Profile Updated ✓' : 'Application Submitted ✓'}
         </span>
         <h2 className="mt-3 font-[family-name:var(--font-oswald)] text-2xl font-bold uppercase text-[#2C1A12] sm:text-3xl">
           Thank You, {fullName}!
@@ -312,7 +291,6 @@ export function MemberApplicationForm({
         </div>
       )}
 
-      {/* 3-COLUMN SIDE-BY-SIDE COMPACT GRID (1 Row on Desktop) */}
       <div className="grid items-stretch gap-4 lg:grid-cols-3">
         {/* COLUMN 1: Personal & Contact */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-2xs">
@@ -505,17 +483,22 @@ export function MemberApplicationForm({
                   onChange={(e) => {
                     const val = e.target.value;
                     setPermDzongkhag(val);
-                    if (sameAsPerm) setPresDzongkhag(val);
+                    setPermGewog('');
+                    if (sameAsPerm) {
+                      setPresDzongkhag(val);
+                      setPresGewog('');
+                    }
                     clearError('permDzongkhag');
                   }}
                   className={fieldErrors.permDzongkhag ? inputError : inputNormal}
                 >
                   <option value="">Select Dzongkhag</option>
-                  {DZONGKHAGS.map((d) => (
+                  {dzongkhags.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
                   ))}
+
                 </select>
               </div>
 
@@ -523,52 +506,47 @@ export function MemberApplicationForm({
                 <label className="block text-[11px] font-bold text-zinc-700">
                   Perm. Gewog
                 </label>
-                <input
-                  type="text"
+                <select
                   value={permGewog}
+                  disabled={!permDzongkhag}
                   onChange={(e) => {
                     const val = e.target.value;
                     setPermGewog(val);
                     if (sameAsPerm) setPresGewog(val);
                   }}
-                  placeholder="Gewog"
-                  className={inputNormal}
-                />
+                  className={`${inputNormal} disabled:opacity-60`}
+                >
+                  <option value="">
+                    {permDzongkhag ? 'Select Gewog' : 'Select Dzongkhag first'}
+                  </option>
+                  {permGewog && !permGewogs.includes(permGewog) && (
+                    <option value={permGewog}>{permGewog}</option>
+                  )}
+                  {permGewogs.map((gw) => (
+                    <option key={gw} value={gw}>
+                      {gw}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700">
-                  Perm. Village
-                </label>
-                <input
-                  type="text"
-                  value={permVillage}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setPermVillage(val);
-                    if (sameAsPerm) setPresVillage(val);
-                  }}
-                  placeholder="Village"
-                  className={inputNormal}
-                />
-              </div>
-
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700">
-                  House / Thram No.
-                </label>
-                <input
-                  type="text"
-                  value={permAddress}
-                  onChange={(e) => setPermAddress(e.target.value)}
-                  placeholder="Optional"
-                  className={inputNormal}
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Perm. Village
+              </label>
+              <input
+                type="text"
+                value={permVillage}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setPermVillage(val);
+                  if (sameAsPerm) setPresVillage(val);
+                }}
+                placeholder="Village"
+                className={inputNormal}
+              />
             </div>
-
             <div className="border-t border-zinc-100 pt-2">
               <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-zinc-700">
                 <input
@@ -598,12 +576,13 @@ export function MemberApplicationForm({
                   disabled={sameAsPerm}
                   onChange={(e) => {
                     setPresDzongkhag(e.target.value);
+                    setPresGewog('');
                     clearError('presDzongkhag');
                   }}
                   className={`${fieldErrors.presDzongkhag ? inputError : inputNormal} disabled:opacity-60`}
                 >
                   <option value="">Select Dzongkhag</option>
-                  {DZONGKHAGS.map((d) => (
+                  {dzongkhags.map((d) => (
                     <option key={d} value={d}>
                       {d}
                     </option>
@@ -615,14 +594,24 @@ export function MemberApplicationForm({
                 <label className="block text-[11px] font-bold text-zinc-700">
                   Pres. Gewog / Thromde
                 </label>
-                <input
-                  type="text"
+                <select
                   value={presGewog}
-                  disabled={sameAsPerm}
+                  disabled={sameAsPerm || !presDzongkhag}
                   onChange={(e) => setPresGewog(e.target.value)}
-                  placeholder="e.g., Kawang"
                   className={`${inputNormal} disabled:opacity-60`}
-                />
+                >
+                  <option value="">
+                    {presDzongkhag ? 'Select Gewog / Thromde' : 'Select Dzongkhag first'}
+                  </option>
+                  {presGewog && !presGewogs.includes(presGewog) && (
+                    <option value={presGewog}>{presGewog}</option>
+                  )}
+                  {presGewogs.map((gw) => (
+                    <option key={gw} value={gw}>
+                      {gw}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -691,32 +680,30 @@ export function MemberApplicationForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700">
-                  Education Level
-                </label>
-                <input
-                  type="text"
-                  value={education}
-                  onChange={(e) => setEducation(e.target.value)}
-                  placeholder="e.g., BA / Diploma"
-                  className={inputNormal}
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Education Level
+              </label>
+              <input
+                type="text"
+                value={education}
+                onChange={(e) => setEducation(e.target.value)}
+                placeholder="e.g., BA / Diploma"
+                className={inputNormal}
+              />
+            </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700">
-                  Awards Won
-                </label>
-                <input
-                  type="text"
-                  value={awardsWon}
-                  onChange={(e) => setAwardsWon(e.target.value)}
-                  placeholder="Optional"
-                  className={inputNormal}
-                />
-              </div>
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Awards Won
+              </label>
+              <textarea
+                rows={2}
+                value={awardsWon}
+                onChange={(e) => setAwardsWon(e.target.value)}
+                placeholder="List awards on separate lines (optional)"
+                className={inputNormal}
+              />
             </div>
 
             <div>
@@ -733,18 +720,9 @@ export function MemberApplicationForm({
             </div>
 
             <div>
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-zinc-700">
-                  Website / Portfolio
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setShowSocials(!showSocials)}
-                  className="text-[10px] font-bold text-[#B45309] hover:underline"
-                >
-                  {showSocials ? 'Hide Social Links' : '+ Add Social Links'}
-                </button>
-              </div>
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Website / Portfolio
+              </label>
               <input
                 type="url"
                 value={websiteUrl}
@@ -754,45 +732,34 @@ export function MemberApplicationForm({
               />
             </div>
 
-            {showSocials && (
-              <div className="grid grid-cols-2 gap-2 rounded-lg border border-zinc-200 bg-[#FAF8F5] p-2.5">
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Social Links
+              </label>
+              <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <input
                   type="url"
                   value={youtubeUrl}
                   onChange={(e) => setYoutubeUrl(e.target.value)}
                   placeholder="YouTube URL"
-                  className="rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] focus:border-[#B45309] focus:outline-none"
+                  className="rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#B45309] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="url"
                   value={facebookUrl}
                   onChange={(e) => setFacebookUrl(e.target.value)}
                   placeholder="Facebook URL"
-                  className="rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] focus:border-[#B45309] focus:outline-none"
+                  className="rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#B45309] focus:bg-white focus:outline-none"
                 />
                 <input
                   type="url"
                   value={tiktokUrl}
                   onChange={(e) => setTiktokUrl(e.target.value)}
                   placeholder="TikTok URL"
-                  className="rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] focus:border-[#B45309] focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={snapchatUrl}
-                  onChange={(e) => setSnapchatUrl(e.target.value)}
-                  placeholder="Snapchat"
-                  className="rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] focus:border-[#B45309] focus:outline-none"
-                />
-                <input
-                  type="url"
-                  value={twitterUrl}
-                  onChange={(e) => setTwitterUrl(e.target.value)}
-                  placeholder="X / Twitter URL"
-                  className="col-span-2 rounded border border-zinc-300 bg-white px-2 py-1 text-[11px] focus:border-[#B45309] focus:outline-none"
+                  className="rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#B45309] focus:bg-white focus:outline-none"
                 />
               </div>
-            )}
+            </div>
 
             <FileUploadField
               label="Profile / Passport Photo"
@@ -840,8 +807,8 @@ export function MemberApplicationForm({
           {submitting
             ? 'Saving...'
             : mode === 'update'
-              ? 'Save Profile Changes \u2192'
-              : 'Submit New Member Registration \u2192'}
+              ? 'Save Profile Changes →'
+              : 'Submit New Member Registration →'}
         </button>
       </div>
     </form>
