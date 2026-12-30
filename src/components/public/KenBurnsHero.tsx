@@ -15,7 +15,6 @@ export interface HeroSlide {
   cta_href?: string | null;
 }
 
-
 const DEFAULT_LOCAL_SLIDES: HeroSlide[] = [
   {
     id: 'local-1',
@@ -96,14 +95,6 @@ export function KenBurnsHero({ slides }: { slides?: HeroSlide[] }) {
       {/* Foreground Content */}
       <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-col justify-end px-4 pb-12 sm:px-8 sm:pb-16 lg:px-12">
         <div key={`text-${slide.id}`} className="animate-page-enter max-w-4xl space-y-3 sm:space-y-4">
-
-          {(slide.badge_label || slide.badge) && (
-            <span className="inline-block rounded-full border border-amber-400/40 bg-[#2C1A12]/80 px-3.5 py-1 text-xs font-semibold tracking-wide text-amber-300 backdrop-blur-xs">
-              {slide.badge_label || slide.badge}
-            </span>
-          )}
-
-
           <h1 className="font-[family-name:var(--font-oswald)] text-3xl font-bold uppercase leading-tight tracking-tight text-white sm:text-5xl lg:text-6xl">
             {slide.title}
           </h1>
@@ -130,7 +121,6 @@ export function KenBurnsHero({ slides }: { slides?: HeroSlide[] }) {
               )}
             </div>
           )}
-
         </div>
 
         {/* Slide Dots + Accessibility Pause Control */}
