@@ -499,9 +499,10 @@ export function BhutanTheatresClient({
       </div>
 
       {viewMode === 'bhutan' ? (
-        <div className="grid items-start gap-5 lg:grid-cols-12 lg:gap-6">
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-12 lg:gap-6">
           {/* Interactive Bhutan Dzongkhag SVG Map */}
-          <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs sm:p-5 lg:sticky lg:top-24 lg:col-span-6">
+          <div className="min-w-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-xs sm:p-5 lg:sticky lg:top-24 lg:col-span-6">
+
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-[family-name:var(--font-oswald)] text-lg font-bold uppercase text-[#2C1A12]">
@@ -519,12 +520,13 @@ export function BhutanTheatresClient({
               )}
             </div>
 
-            <div className="relative overflow-hidden rounded-xl border border-zinc-100 bg-[#F9FBFC] p-2">
+            <div className="relative w-full overflow-hidden rounded-xl border border-zinc-100 bg-[#F9FBFC] p-1.5 sm:p-2">
               <svg
                 viewBox={viewBox}
+                preserveAspectRatio="xMidYMid meet"
                 role="img"
                 aria-label="Interactive map of Bhutan's 20 Dzongkhags showing cinema hall locations"
-                className="h-auto w-full select-none"
+                className="block h-auto w-full max-w-full select-none"
               >
                 {shapes.map((shape) => {
                   const count = countByDzongkhag[shape.dzongkhag] || 0;
@@ -589,7 +591,7 @@ export function BhutanTheatresClient({
           </div>
 
           {/* Selected Dzongkhag Theatres & Screenings Panel */}
-          <div className="flex flex-col space-y-3 lg:col-span-6">
+          <div className="flex min-w-0 flex-col space-y-3 lg:col-span-6">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase text-[#2C1A12] sm:text-2xl">
                 {selectedDzongkhag} Dzongkhag

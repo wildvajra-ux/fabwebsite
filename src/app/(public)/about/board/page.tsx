@@ -148,9 +148,44 @@ export default function BoardOfTrusteesPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(boardJsonLd) }}
       />
 
-      <div className="border-b border-zinc-200 pb-6">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
-          Governance &amp; Stewardship • Elected October 2026
+      <div className="border-b border-zinc-200 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 font-semibold text-zinc-500"
+          >
+            <Link href="/" className="hover:text-[#2C1A12]">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href="/about" className="hover:text-[#2C1A12]">
+              About
+            </Link>
+            <span>/</span>
+            <span className="font-bold uppercase tracking-wider text-[#B45309]">
+              Board of Trustees
+            </span>
+          </nav>
+
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <Link
+              href="/about"
+              className="text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-[#B45309]"
+            >
+              About the Association
+            </Link>
+            <span className="text-zinc-300">|</span>
+            <Link
+              href="/about/management"
+              className="text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-[#B45309]"
+            >
+              Management &amp; Secretariat
+            </Link>
+          </div>
+        </div>
+
+        <span className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-[#B45309]">
+          Governance &amp; Stewardship &bull; Elected October 2026
         </span>
         <h1 className="mt-1 font-[family-name:var(--font-oswald)] text-3xl font-bold uppercase tracking-tight text-[#2C1A12] sm:text-5xl">
           Board of Trustees
@@ -158,28 +193,8 @@ export default function BoardOfTrusteesPage() {
         <p className="mt-2 max-w-3xl text-sm text-zinc-600 sm:text-base">
           Elected by the film fraternity to guide institutional governance, industry policy, and creative welfare across the Technical, Actors, Production, and Independent categories.
         </p>
-
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Link
-            href="/about"
-            className="rounded-lg bg-[#F3F4F7] px-4 py-2 text-xs font-bold text-zinc-700 transition hover:bg-[#EEF6FF] hover:text-[#2C1A12] sm:text-sm"
-          >
-            About the Association
-          </Link>
-          <Link
-            href="/about/board"
-            className="rounded-lg bg-[#2C1A12] px-4 py-2 text-xs font-bold text-white sm:text-sm"
-          >
-            Board of Trustees
-          </Link>
-          <Link
-            href="/about/management"
-            className="rounded-lg bg-[#F3F4F7] px-4 py-2 text-xs font-bold text-zinc-700 transition hover:bg-[#EEF6FF] hover:text-[#2C1A12] sm:text-sm"
-          >
-            Management &amp; Secretariat
-          </Link>
-        </div>
       </div>
+
 
       <ScrollReveal>
         <section aria-label="President of the Film Association of Bhutan" className="mt-8">
@@ -187,27 +202,84 @@ export default function BoardOfTrusteesPage() {
         </section>
       </ScrollReveal>
 
-      <section aria-labelledby="trustees-grid-heading" className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2
-            id="trustees-grid-heading"
-            className="font-[family-name:var(--font-oswald)] text-2xl font-bold uppercase tracking-tight text-[#2C1A12]"
-          >
-            Members of the Board of Trustees
-          </h2>
-          <span className="text-xs font-semibold text-zinc-500">
-            Actors • Production • Independent • Technical Categories
-          </span>
+            {/* Compact Guild Anchor Strip */}
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-[#FAF7F2] px-4 py-3 text-xs">
+        <span className="font-bold uppercase tracking-wider text-[#2C1A12]">
+          Elected Guild Representatives (8 Trustees)
+        </span>
+        <div className="flex flex-wrap items-center gap-3 font-semibold text-zinc-600">
+          <a href="#actors" className="transition hover:text-[#B45309]">
+            Actors (2)
+          </a>
+          <span className="text-zinc-300">&bull;</span>
+          <a href="#production" className="transition hover:text-[#B45309]">
+            Production (2)
+          </a>
+          <span className="text-zinc-300">&bull;</span>
+          <a href="#independent" className="transition hover:text-[#B45309]">
+            Independent (2)
+          </a>
+          <span className="text-zinc-300">&bull;</span>
+          <a href="#technical" className="transition hover:text-[#B45309]">
+            Technical (2)
+          </a>
         </div>
+      </div>
 
-        <div className="mt-6 grid gap-6 md:grid-cols-2">
-          {TRUSTEES.map((trustee, idx) => (
-            <ScrollReveal key={trustee.id} delayMs={(idx % 2) * 60}>
-              <BoardTrusteeCard member={trustee} />
-            </ScrollReveal>
-          ))}
-        </div>
-      </section>
+      {/* Grouped Guild Sections */}
+      <div className="mt-8 space-y-10">
+        {[
+          {
+            id: 'actors',
+            label: 'Actors Category',
+            accent: 'bg-[#B45309]',
+            members: TRUSTEES.slice(0, 2),
+          },
+          {
+            id: 'production',
+            label: 'Production Category',
+            accent: 'bg-[#991B1B]',
+            members: TRUSTEES.slice(2, 4),
+          },
+          {
+            id: 'independent',
+            label: 'Independent Category',
+            accent: 'bg-[#1E40AF]',
+            members: TRUSTEES.slice(4, 6),
+          },
+          {
+            id: 'technical',
+            label: 'Technical Category',
+            accent: 'bg-[#065F46]',
+            members: TRUSTEES.slice(6, 8),
+          },
+        ].map((guild) => (
+          <section
+            key={guild.id}
+            id={guild.id}
+            aria-labelledby={`${guild.id}-heading`}
+            className="scroll-mt-24"
+          >
+            <div className="flex items-center gap-2.5 border-b border-zinc-200 pb-2.5">
+              <span className={`h-3 w-1.5 rounded-full ${guild.accent}`} />
+              <h2
+                id={`${guild.id}-heading`}
+                className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase tracking-tight text-[#2C1A12] sm:text-2xl"
+              >
+                {guild.label}
+              </h2>
+            </div>
+
+            <div className="mt-5 grid gap-6 md:grid-cols-2">
+              {guild.members.map((trustee, idx) => (
+                <ScrollReveal key={trustee.id} delayMs={idx * 60}>
+                  <BoardTrusteeCard member={trustee} />
+                </ScrollReveal>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

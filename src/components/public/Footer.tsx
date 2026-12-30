@@ -30,8 +30,7 @@ const PROFESSIONAL_ROLE_TAGS = [
 ];
 
 const QUICK_LINKS = [
-  { label: 'Now Showing & Releases', href: '/screenings' },
-  { label: 'Theatres Across Bhutan & Abroad', href: '/theatres' },
+  { label: 'Theatres & Screenings', href: '/theatres' },
   { label: 'Apply / Renew Membership', href: '/membership/apply' },
   { label: 'Grievance Redressal', href: '/membership/grievance' },
   { label: 'Official Forms & Downloads', href: '/downloads' },
@@ -376,9 +375,6 @@ export function Footer() {
             <div className="flex items-center gap-4">
               <Link href="/about" className="transition hover:text-amber-300">
                 About FAB
-              </Link>
-              <Link href="/membership/guide" className="transition hover:text-amber-300">
-                Membership TOR
               </Link>
               <Link href="/admin" className="transition hover:text-amber-300">
                 Secretariat Portal

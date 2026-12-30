@@ -129,7 +129,7 @@ export function NowShowingBoard({ items }: { items?: ScreeningSlot[] }) {
             <Link href="/theatres" className="text-[#2C1A12] hover:text-[#B45309] hover:underline">
               All Theatres →
             </Link>
-            <Link href="/screenings" className="text-[#B45309] hover:underline">
+            <Link href="/theatres#box-office-schedule" className="text-[#B45309] hover:underline">
               Full Schedule →
             </Link>
           </div>

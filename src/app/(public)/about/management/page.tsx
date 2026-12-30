@@ -1,9 +1,16 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
   BoardTrusteeCard,
   type BoardMember,
 } from '@/components/public/BoardTrusteeCard';
 import { ScrollReveal } from '@/components/public/ScrollReveal';
+
+export const metadata: Metadata = {
+  title: 'Management & Secretariat — Film Association of Bhutan (FAB)',
+  description:
+    'Meet the Executive Secretariat of the Film Association of Bhutan (FAB), led by Executive Director Kezang Thinley alongside Program, Finance, Legal, and Media officers in Thimphu.',
+};
 
 const EXECUTIVE_DIRECTOR: BoardMember = {
   id: 'ed-kezang-thinley',
@@ -65,11 +72,70 @@ const SECRETARIAT_TEAM: BoardMember[] = [
 ];
 
 export default function ManagementSecretariatPage() {
+  const secretariatJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Film Association of Bhutan — Executive Secretariat',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Thimphu',
+      addressCountry: 'BT',
+    },
+    employee: [EXECUTIVE_DIRECTOR, ...SECRETARIAT_TEAM].map((staff) => ({
+      '@type': 'Person',
+      name: staff.name,
+      jobTitle: staff.role,
+      description: staff.bio,
+      ...(staff.email ? { email: staff.email } : {}),
+    })),
+  };
+
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-10 sm:px-8 lg:px-12">
-      <div className="border-b border-zinc-200 pb-6">
-        <span className="text-xs font-bold uppercase tracking-wider text-[#B45309]">
-          Executive Secretariat • Thimphu
+    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(secretariatJsonLd) }}
+      />
+
+      {/* Clean Pill-Free Header */}
+      <div className="border-b border-zinc-200 pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-1.5 font-semibold text-zinc-500"
+          >
+            <Link href="/" className="hover:text-[#2C1A12]">
+              Home
+            </Link>
+            <span>/</span>
+            <Link href="/about" className="hover:text-[#2C1A12]">
+              About
+            </Link>
+            <span>/</span>
+            <span className="font-bold uppercase tracking-wider text-[#B45309]">
+              Management &amp; Secretariat
+            </span>
+          </nav>
+
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <Link
+              href="/about"
+              className="text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-[#B45309]"
+            >
+              About the Association
+            </Link>
+            <span className="text-zinc-300">|</span>
+            <Link
+              href="/about/board"
+              className="text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-[#B45309]"
+            >
+              Board of Trustees
+            </Link>
+          </div>
+        </div>
+
+        <span className="mt-3 inline-block text-xs font-bold uppercase tracking-wider text-[#B45309]">
+          Executive Secretariat &bull; Thimphu
         </span>
         <h1 className="mt-1 font-[family-name:var(--font-oswald)] text-3xl font-bold uppercase tracking-tight text-[#2C1A12] sm:text-5xl">
           Management &amp; Secretariat
@@ -77,51 +143,32 @@ export default function ManagementSecretariatPage() {
         <p className="mt-2 max-w-3xl text-sm text-zinc-600 sm:text-base">
           The Secretariat executes Board directives, delivers member services, manages legal and financial compliance, and drives national cinema programs.
         </p>
-
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Link
-            href="/about"
-            className="rounded-lg bg-[#F3F4F7] px-4 py-2 text-xs font-bold text-zinc-700 transition hover:bg-[#EEF6FF] hover:text-[#2C1A12] sm:text-sm"
-          >
-            About the Association
-          </Link>
-          <Link
-            href="/about/board"
-            className="rounded-lg bg-[#F3F4F7] px-4 py-2 text-xs font-bold text-zinc-700 transition hover:bg-[#EEF6FF] hover:text-[#2C1A12] sm:text-sm"
-          >
-            Board of Trustees
-          </Link>
-          <Link
-            href="/about/management"
-            className="rounded-lg bg-[#2C1A12] px-4 py-2 text-xs font-bold text-white sm:text-sm"
-          >
-            Management &amp; Secretariat
-          </Link>
-        </div>
       </div>
 
+      {/* Executive Director Spotlight */}
       <ScrollReveal>
         <section aria-label="Executive Director" className="mt-8">
           <BoardTrusteeCard member={EXECUTIVE_DIRECTOR} />
         </section>
       </ScrollReveal>
 
+      {/* Secretariat Officers (Balanced 2-Column Grid) */}
       <section aria-labelledby="secretariat-grid-heading" className="mt-10">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2.5">
           <h2
             id="secretariat-grid-heading"
-            className="font-[family-name:var(--font-oswald)] text-2xl font-bold uppercase tracking-tight text-[#2C1A12]"
+            className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase tracking-tight text-[#2C1A12] sm:text-2xl"
           >
             Secretariat Officers
           </h2>
           <span className="text-xs font-semibold text-zinc-500">
-            Programs • Finance • Legal • Media &amp; Communications
+            Programs &bull; Finance &bull; Legal &bull; Media &amp; Communications
           </span>
         </div>
 
-        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-6 grid gap-6 md:grid-cols-2">
           {SECRETARIAT_TEAM.map((officer, idx) => (
-            <ScrollReveal key={officer.id} delayMs={(idx % 4) * 60}>
+            <ScrollReveal key={officer.id} delayMs={(idx % 2) * 60}>
               <BoardTrusteeCard member={officer} />
             </ScrollReveal>
           ))}

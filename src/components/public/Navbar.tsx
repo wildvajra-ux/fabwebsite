@@ -32,8 +32,7 @@ const MAIN_NAV: NavGroup[] = [
     children: [
       { label: 'Bhutan Films (BMDB 1989+)', href: '/films' },
       { label: 'Film Professionals', href: '/professionals' },
-      { label: 'Screenings & Releases', href: '/screenings' },
-      { label: 'Theatres Across Bhutan & Abroad', href: '/theatres' },
+      { label: 'Theatres & Screenings', href: '/theatres' },
       { label: 'Festival & National Film Awards', href: '/awards' },
     ],
   },
@@ -45,7 +44,7 @@ const MAIN_NAV: NavGroup[] = [
       { label: 'Registered Member List (250+)', href: '/membership/directory' },
       { label: 'Member Services & Privileges', href: '/membership/services' },
       { label: 'Grievance Redressal', href: '/membership/grievance' },
-      { label: 'Membership Guide & TOR', href: '/membership/guide' },
+
     ],
   },
   { label: 'News & Notices', href: '/news' },

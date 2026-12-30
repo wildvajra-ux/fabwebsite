@@ -140,28 +140,6 @@ export default async function AboutAssociationPage() {
           Founded on September 9, 1999, by pioneering senior filmmakers, the Film Association of Bhutan (FAB) has led the nation’s cinematic journey for over 25 years. Registered as a Civil Society Organization (CSO) and governed by an elected Board, FAB represents more than {totalMembers} registered professionals—including directors, producers, actors, musicians, and technical crew—working to build a sustainable, world-class creative sector that supports Bhutan’s economy.
         </p>
 
-        {/* Sub-menu Pills */}
-        <div className="mt-6 flex flex-wrap gap-2">
-          <Link
-            href="/about"
-            className="rounded-lg bg-[#2C1A12] px-4 py-2 text-xs font-bold text-white sm:text-sm"
-          >
-            About the Association
-          </Link>
-          <Link
-            href="/about/board"
-            className="rounded-lg bg-[#F3F4F7] px-4 py-2 text-xs font-bold text-zinc-700 transition hover:bg-[#EEF6FF] hover:text-[#2C1A12] sm:text-sm"
-          >
-            Board of Trustees
-          </Link>
-          <Link
-            href="/about/management"
-            className="rounded-lg bg-[#F3F4F7] px-4 py-2 text-xs font-bold text-zinc-700 transition hover:bg-[#EEF6FF] hover:text-[#2C1A12] sm:text-sm"
-          >
-            Management &amp; Secretariat
-          </Link>
-        </div>
-
         {/* Fast In-Page Section Jump Links */}
         <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-4 text-xs font-bold text-zinc-500">
           <span className="uppercase tracking-wider text-zinc-400">Jump to:</span>
