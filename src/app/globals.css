@@ -23,14 +23,18 @@
     scroll-behavior: smooth;
     background-color: #F9FBFC;
     color: #18181B;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
     background-color: #F9FBFC;
     font-family: var(--font-sans);
-    overflow-x: hidden;
+    max-width: 100%;
+    overflow-x: clip;
   }
 }
+
 
 /* Lightweight GPU-Accelerated Ken Burns Effect (Zero Freezing on Mobile) */
 @keyframes kenBurnsSlow {
