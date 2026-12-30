@@ -61,15 +61,14 @@ const DEFAULT_LOCAL_SLIDES: HeroSlide[] = [
 export function KenBurnsHero({ slides }: { slides?: HeroSlide[] }) {
   const activeSlides = slides && slides.length > 0 ? slides : DEFAULT_LOCAL_SLIDES;
   const [current, setCurrent] = useState(0);
-  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
-    if (paused || activeSlides.length <= 1) return;
+    if (activeSlides.length <= 1) return;
     const timer = setInterval(() => {
       setCurrent((prev) => (prev + 1) % activeSlides.length);
     }, 7000);
     return () => clearInterval(timer);
-  }, [paused, activeSlides.length]);
+  }, [activeSlides.length]);
 
   const slide = activeSlides[current];
 
@@ -86,7 +85,7 @@ export function KenBurnsHero({ slides }: { slides?: HeroSlide[] }) {
           fill
           priority={current === 0}
           sizes="100vw"
-          className={`object-cover object-center ${paused ? '' : 'animate-ken-burns'}`}
+          className="object-cover object-center animate-ken-burns"
         />
         {/* Clean Espresso Gradient Scrim for Guaranteed Text Readability */}
         <div className="absolute inset-0 bg-gradient-to-t from-[#2C1A12] via-[#2C1A12]/55 to-black/25" />
@@ -123,8 +122,8 @@ export function KenBurnsHero({ slides }: { slides?: HeroSlide[] }) {
           )}
         </div>
 
-        {/* Slide Dots + Accessibility Pause Control */}
-        <div className="mt-8 flex items-center justify-between border-t border-white/15 pt-4">
+        {/* Slide Dots */}
+        <div className="mt-8 flex items-center border-t border-white/15 pt-4">
           <div className="flex items-center gap-2">
             {activeSlides.map((s, idx) => (
               <button
@@ -140,14 +139,6 @@ export function KenBurnsHero({ slides }: { slides?: HeroSlide[] }) {
               />
             ))}
           </div>
-
-          <button
-            type="button"
-            onClick={() => setPaused(!paused)}
-            className="rounded-md border border-white/20 bg-black/30 px-2.5 py-1 text-[11px] font-medium text-amber-100/80 hover:bg-black/50"
-          >
-            {paused ? 'Resume Motion' : 'Pause Motion'}
-          </button>
         </div>
       </div>
     </section>
