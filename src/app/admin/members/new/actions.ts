@@ -31,7 +31,7 @@ export interface RegisterMemberPayload {
   awards_won?: string;
   social_links: Record<string, string>;
   is_film_professional: boolean;
-  status: 'active' | 'inactive' | 'suspended' | 'resigned' | 'deceased';
+  status: 'registered' | 'active' | 'suspended' | 'resigned' | 'deceased';
   joined_date: string;
   expiry_date?: string | null;
   passport_photo_url?: string;
@@ -163,6 +163,7 @@ export async function registerMemberAction(payload: RegisterMemberPayload) {
   }
 
   revalidatePath('/admin/members');
+  revalidatePath('/membership/directory');
   revalidatePath('/bmdb/professionals');
   return { success: true, fabMemberId: member.fab_member_id };
 }

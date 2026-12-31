@@ -56,8 +56,8 @@ export function MemberRegistrationForm({
     initialData?.member_category_id || categories[1]?.id || categories[0]?.id || ''
   );
   const [tierId, setTierId] = useState(initialData?.primary_fee_tier_id || '');
-  const [status, setStatus] = useState<'active' | 'inactive' | 'suspended' | 'resigned' | 'deceased'>(
-    initialData?.status || 'active'
+  const [status, setStatus] = useState<'registered' | 'active' | 'suspended' | 'resigned' | 'deceased'>(
+    initialData?.status === 'inactive' ? 'registered' : initialData?.status || 'registered'
   );
   const [joinedDate, setJoinedDate] = useState(initialData?.joined_date || today);
   const [expiryDate] = useState(initialData?.expiry_date || nextYear);
@@ -133,6 +133,74 @@ export function MemberRegistrationForm({
 
   const feeAmount = Number(activeTier?.new_fee_btn ?? 0);
   const isCompanyCategory = selectedCategory?.code === 'producers_companies';
+
+  async function handleApproveAndActivate() {
+    if (!initialData?.id) return;
+    setSubmitting(true);
+    setErrorMsg('');
+
+    const { activateMemberAction } = await import('@/app/admin/members/actions');
+
+    if (activeTier) {
+      const payload: RegisterMemberPayload = {
+        fab_member_id: fabId,
+        membership_type_id: typeId,
+        member_category_id: categoryId,
+        member_group_code: selectedCategory?.code || 'film_workers',
+        primary_fee_tier_id: activeTier.id,
+        professional_category: activeTier.designation,
+        secondary_tier_ids: [],
+        full_name: fullName,
+        stage_name: stageName,
+        cid_number: cidNumber,
+        phone,
+        email,
+        public_email: publicEmail || email,
+        date_of_birth: dob,
+        gender,
+        permanent_dzongkhag: permDz,
+        permanent_gewog: permGw,
+        permanent_village: permVl,
+        present_dzongkhag: sameAddress ? permDz : presDz,
+        present_gewog: sameAddress ? permGw : presGw,
+        present_village: sameAddress ? permVl : presVl,
+        education_level: education,
+        professional_experience: experience,
+        bio_summary: bio,
+        awards_won: awardsWon,
+        social_links: socials,
+        is_film_professional: isPro,
+        status: 'active',
+        joined_date: joinedDate,
+        expiry_date: selectedType?.requires_renewal ? expiryDate : null,
+        passport_photo_url: photoUrl,
+        application_fee_btn: feeAmount,
+        payment_mode: paymentMode,
+        payment_txn_id: txnId,
+        payment_receipt_url: receiptUrl,
+        debit_mandate_url: mandateUrl,
+        company_name: isCompanyCategory ? companyName : undefined,
+        bicma_license_no: isCompanyCategory ? bicmaNo : undefined,
+      };
+      const saveRes = await updateMemberAction(initialData.id, payload);
+      if (saveRes?.error) {
+        setSubmitting(false);
+        setErrorMsg(saveRes.error);
+        return;
+      }
+    }
+
+    const res = await activateMemberAction(initialData.id);
+    setSubmitting(false);
+    if (res?.error) {
+      setErrorMsg(res.error);
+      return;
+    }
+
+    window.dispatchEvent(new Event('member-reviewed'));
+    router.push('/admin/members');
+    router.refresh();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -318,12 +386,13 @@ export function MemberRegistrationForm({
                   onChange={(e) => setStatus(e.target.value as typeof status)}
                   className={`${inputCls} min-w-0 px-2`}
                 >
+                  <option value="registered">Registered / Inactive</option>
                   <option value="active">Active</option>
-                  <option value="inactive">Inactive</option>
                   <option value="suspended">Suspended</option>
                   <option value="resigned">Resigned</option>
                   <option value="deceased">Deceased</option>
                 </select>
+
                 <input
                   type="text"
                   value={fabId}
@@ -603,17 +672,30 @@ export function MemberRegistrationForm({
           </strong>
         </p>
 
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-lg bg-[#2C1A12] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#3E261B] disabled:opacity-50"
-        >
-          {submitting
-            ? 'Saving...'
-            : initialData?.id
-            ? 'Save Profile Changes →'
-            : 'Save & Register Member →'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {initialData?.id && (
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleApproveAndActivate}
+              className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {submitting ? 'Activating...' : 'Approve & Activate →'}
+            </button>
+          )}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="rounded-lg bg-[#2C1A12] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#3E261B] disabled:opacity-50"
+          >
+            {submitting
+              ? 'Saving...'
+              : initialData?.id
+              ? 'Save Profile Changes →'
+              : 'Save & Register Member →'}
+          </button>
+        </div>
       </div>
     </form>
   );
