@@ -84,8 +84,37 @@ export default async function FilmDetailPage({
     .eq('film_id', film.id)
     .order('billing_order', { ascending: true });
 
-  const credits = creditsData || [];
+  const groupedCreditsMap = (creditsData || []).reduce(
+    (acc: Record<string, any>, credit: any) => {
+      const pro = credit.film_professionals;
+      if (!pro?.id) return acc;
 
+      const rawChar = credit.character_name?.trim() || '';
+      const isGenericRoleLabel =
+        !rawChar ||
+        /^actor$|^actress$|^producer$|^director$/i.test(rawChar) ||
+        rawChar.toLowerCase() === String(credit.credit_role || '').toLowerCase();
+
+      const roleText = isGenericRoleLabel
+        ? credit.credit_role
+        : `${credit.credit_role} (as ${rawChar})`;
+
+      if (!acc[pro.id]) {
+        acc[pro.id] = {
+          id: pro.id,
+          professional: pro,
+          roles: roleText ? [roleText] : [],
+        };
+      } else if (roleText && !acc[pro.id].roles.includes(roleText)) {
+        acc[pro.id].roles.push(roleText);
+      }
+
+      return acc;
+    },
+    {}
+  );
+
+  const credits = Object.values(groupedCreditsMap);
   const movieJsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Movie',
@@ -236,12 +265,12 @@ export default async function FilmDetailPage({
           </div>
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {credits.map((credit: any) => {
-              const pro = credit.film_professionals;
+            {credits.map((item: any) => {
+              const pro = item.professional;
               if (!pro) return null;
               return (
                 <Link
-                  key={credit.id}
+                  key={item.id}
                   href={`/professionals/${pro.slug || pro.id}`}
                   className="fab-card-hover flex items-center gap-3.5 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs hover:border-[#B45309]/60"
                 >
@@ -265,14 +294,9 @@ export default async function FilmDetailPage({
                     <p className="truncate font-[family-name:var(--font-oswald)] text-base font-bold uppercase text-zinc-900">
                       {pro.display_name}
                     </p>
-                    <p className="truncate text-xs font-semibold text-[#B45309]">
-                      {credit.credit_role}
+                    <p className="line-clamp-2 text-xs font-semibold text-[#B45309]">
+                      {item.roles.join(', ')}
                     </p>
-                    {credit.character_name && (
-                      <p className="truncate text-xs text-zinc-500">
-                        as {credit.character_name}
-                      </p>
-                    )}
                   </div>
                 </Link>
               );

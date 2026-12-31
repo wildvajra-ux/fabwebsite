@@ -65,9 +65,24 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
   const [posterUrl, setPosterUrl] = useState('');
   const [trailerUrl, setTrailerUrl] = useState('');
   const [credits, setCredits] = useState<
-    { professional_id: string; credit_role: string; character_name: string }[]
+    { professional_id: string; roles: string[]; character_name: string }[]
   >([]);
+  const [expandedCreditIdx, setExpandedCreditIdx] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState('');
+
+
+  // Deduplicated role checkboxes from membership_fee_tiers
+  const roleOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const d of designations) {
+      if (d.designation && !seen.has(d.designation)) {
+        seen.add(d.designation);
+        list.push(d.designation);
+      }
+    }
+    return list.length ? list : ['Director', 'Producer', 'Lead Actor', 'Cinematographer', 'Editor'];
+  }, [designations]);
 
   // Dynamic years from 1989 up to max year in DB (or current year + 2)
   const availableYears = useMemo(() => {
@@ -116,13 +131,27 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
     setSynopsis(f.synopsis || '');
     setPosterUrl(f.poster_url || '');
     setTrailerUrl(f.youtube_trailer_url || '');
-    setCredits(
-      (f.film_credits || []).map((c) => ({
-        professional_id: c.professional_id,
-        credit_role: c.credit_role,
-        character_name: c.character_name || '',
-      }))
-    );
+    // Group existing rows by professional_id so multiple roles appear checked under one person
+    const grouped: { professional_id: string; roles: string[]; character_name: string }[] = [];
+    for (const c of f.film_credits || []) {
+      const existing = grouped.find((g) => g.professional_id === c.professional_id);
+      if (existing) {
+        if (c.credit_role && !existing.roles.includes(c.credit_role)) {
+          existing.roles.push(c.credit_role);
+        }
+        if (c.character_name && !existing.character_name) {
+          existing.character_name = c.character_name;
+        }
+      } else {
+        grouped.push({
+          professional_id: c.professional_id,
+          roles: c.credit_role ? [c.credit_role] : [],
+          character_name: c.character_name || '',
+        });
+      }
+    }
+    setCredits(grouped);
+    setExpandedCreditIdx(null);
     setErrorMsg('');
     setShowForm(true);
   }
@@ -133,19 +162,48 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
 
   function addCreditRow() {
     if (!professionals.length) return;
-    setCredits((prev) => [
-      ...prev,
-      {
-        professional_id: professionals[0].id,
-        credit_role: designations[0]?.designation || 'Director',
-        character_name: '',
-      },
-    ]);
+    const usedIds = new Set(credits.map((c) => c.professional_id));
+    const nextPro = professionals.find((p) => !usedIds.has(p.id)) || professionals[0];
+    setCredits((prev) => {
+      const next = [
+        ...prev,
+        {
+          professional_id: nextPro.id,
+          roles: [roleOptions[0] || 'Director'],
+          character_name: '',
+        },
+      ];
+      setExpandedCreditIdx(next.length - 1);
+      return next;
+    });
+  }
+
+  function toggleCreditRole(rowIndex: number, role: string) {
+    setCredits((prev) =>
+      prev.map((row, idx) => {
+        if (idx !== rowIndex) return row;
+        const exists = row.roles.includes(role);
+        const nextRoles = exists
+          ? row.roles.filter((r) => r !== role)
+          : [...row.roles, role];
+        return { ...row, roles: nextRoles };
+      })
+    );
   }
 
   function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg('');
+
+    // Expand each checked role back into individual film_credits rows for the database
+    const flattenedCredits = credits.flatMap((person) =>
+      person.roles.map((role) => ({
+        professional_id: person.professional_id,
+        credit_role: role,
+        character_name: /actor|actress|cast/i.test(role) ? person.character_name : '',
+      }))
+    );
+
     startTransition(async () => {
       const res = await saveFilmAction(
         {
@@ -159,7 +217,7 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
           poster_url: posterUrl,
           youtube_trailer_url: trailerUrl,
           production_company_id: companyId || null,
-          credits,
+          credits: flattenedCredits,
         },
         editingId || undefined
       );
@@ -314,37 +372,137 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
           </div>
           <div className="space-y-2 border-t border-zinc-100 pt-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-800">Cast & Crew Credits</span>
-              <button type="button" onClick={addCreditRow}
-                className="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-700">
-                + Add Credit
+              <span className="text-xs font-bold text-zinc-800">
+                Cast &amp; Crew Credits ({credits.length})
+              </span>
+              <button
+                type="button"
+                onClick={addCreditRow}
+                className="rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-700"
+              >
+                + Add Person
               </button>
             </div>
-            {credits.map((c, i) => (
-              <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-4">
-                <select value={c.professional_id}
-                  onChange={(e) => setCredits((prev) => prev.map((row, idx) => idx === i ? { ...row, professional_id: e.target.value } : row))}
-                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-xs">
-                  {professionals.map((p) => (
-                    <option key={p.id} value={p.id}>{p.display_name}</option>
-                  ))}
-                </select>
-                <select value={c.credit_role}
-                  onChange={(e) => setCredits((prev) => prev.map((row, idx) => idx === i ? { ...row, credit_role: e.target.value } : row))}
-                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-xs">
-                  {designations.map((d) => (
-                    <option key={d.id} value={d.designation}>{d.designation}</option>
-                  ))}
-                </select>
-                <input type="text" placeholder="Character (if actor)" value={c.character_name}
-                  onChange={(e) => setCredits((prev) => prev.map((row, idx) => idx === i ? { ...row, character_name: e.target.value } : row))}
-                  className="rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs" />
-                <button type="button" onClick={() => setCredits((prev) => prev.filter((_, idx) => idx !== i))}
-                  className="text-left text-xs font-semibold text-red-600 sm:text-right">
-                  Remove
-                </button>
-              </div>
-            ))}
+
+            {credits.map((c, i) => {
+              const isExpanded = expandedCreditIdx === i;
+              const hasActingRole = c.roles.some((r) => /actor|actress|cast/i.test(r));
+              const combinedOptions = Array.from(new Set([...roleOptions, ...c.roles]));
+
+              return (
+                <div
+                  key={i}
+                  className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-2.5 transition"
+                >
+                  {/* Compact Header Row (Always Visible) */}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      <select
+                        value={c.professional_id}
+                        onChange={(e) =>
+                          setCredits((prev) =>
+                            prev.map((row, idx) =>
+                              idx === i ? { ...row, professional_id: e.target.value } : row
+                            )
+                          )
+                        }
+                        className="min-w-[180px] rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-900"
+                      >
+                        {professionals.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.display_name}
+                          </option>
+                        ))}
+                      </select>
+
+                      {(hasActingRole || c.character_name) && (
+                        <input
+                          type="text"
+                          placeholder="Character (if actor)"
+                          value={c.character_name}
+                          onChange={(e) =>
+                            setCredits((prev) =>
+                              prev.map((row, idx) =>
+                                idx === i ? { ...row, character_name: e.target.value } : row
+                              )
+                            )
+                          }
+                          className="w-40 rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs"
+                        />
+                      )}
+
+                      {/* Minimized Summary Pills of Selected Roles */}
+                      {!isExpanded && (
+                        <div className="flex flex-wrap items-center gap-1">
+                          {c.roles.length > 0 ? (
+                            c.roles.map((role) => (
+                              <span
+                                key={role}
+                                className="rounded-md bg-amber-100/90 px-2 py-0.5 text-[11px] font-semibold text-amber-950 ring-1 ring-amber-300/80"
+                              >
+                                {role}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-[11px] italic text-zinc-400">
+                              No roles selected
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedCreditIdx(isExpanded ? null : i)}
+                        className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:border-amber-600 hover:text-amber-800"
+                      >
+                        {isExpanded ? 'Minimize ▲' : `Select Roles (${c.roles.length}) ▼`}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCredits((prev) => prev.filter((_, idx) => idx !== i));
+                          if (expandedCreditIdx === i) setExpandedCreditIdx(null);
+                        }}
+                        className="text-xs font-semibold text-red-600 hover:text-red-800"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded Multi-Role Checklist */}
+                  {isExpanded && (
+                    <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-zinc-200/80 pt-2.5">
+                      {combinedOptions.map((role) => {
+                        const checked = c.roles.includes(role);
+                        return (
+                          <label
+                            key={role}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                              checked
+                                ? 'border-amber-600 bg-amber-50 font-semibold text-amber-950'
+                                : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleCreditRole(i, role)}
+                              className="h-3.5 w-3.5 rounded border-zinc-300 text-amber-700 focus:ring-amber-600"
+                            />
+                            <span>{role}</span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3">
