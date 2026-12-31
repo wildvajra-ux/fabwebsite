@@ -6,8 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   updateMemberStatusAction,
   deleteMemberAction,
-  markMemberReviewedAction,
   activateMemberAction,
+  toggleMemberFeaturedAction,
+  toggleMemberPublicBmdbAction,
   MemberStatus,
 } from '@/app/admin/members/actions';
 
@@ -22,11 +23,13 @@ export interface MemberRow {
   expiry_date: string | null;
   passport_photo_url: string | null;
   professional_category: string | null;
+  is_film_professional?: boolean | null;
   admin_notes?: string | null;
   membership_type_id: string | null;
   member_category_id: string | null;
   membership_types: { name: string; code: string } | null;
   member_categories: { name: string; code: string } | null;
+  film_professionals?: { is_featured: boolean | null }[] | { is_featured: boolean | null } | null;
 }
 
 interface Props {
@@ -35,15 +38,29 @@ interface Props {
   categories: { id: string; name: string; code: string }[];
 }
 
-const STATUS_BADGE: Record<MemberStatus, string> = {
+const STATUS_BADGE: Record<string, string> = {
   registered: 'bg-amber-50 text-amber-800 ring-amber-200',
   active: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
   suspended: 'bg-red-50 text-red-700 ring-red-200',
   resigned: 'bg-zinc-100 text-zinc-700 ring-zinc-300',
-  deceased: 'bg-zinc-200 text-zinc-800 ring-zinc-400',
+  deceased: 'bg-zinc-100 text-zinc-700 ring-zinc-300',
 };
 
 const PAGE_SIZE = 15;
+
+function isMemberFeatured(m: MemberRow): boolean {
+  if (!m.film_professionals) return false;
+  if (Array.isArray(m.film_professionals)) {
+    return Boolean(m.film_professionals[0]?.is_featured);
+  }
+  return Boolean(m.film_professionals.is_featured);
+}
+
+function normalizeStatusValue(status: string): MemberStatus {
+  if (status === 'inactive') return 'registered';
+  if (status === 'deceased') return 'resigned';
+  return (status as MemberStatus) || 'registered';
+}
 
 export function MembersDirectory({ initialMembers, membershipTypes, categories }: Props) {
   const router = useRouter();
@@ -55,22 +72,22 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
   const [typeFilter, setTypeFilter] = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
-  const [showReviewPanel, setShowReviewPanel] = useState(reviewOnlyParam);
+  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const [publicOnly, setPublicOnly] = useState(false);
+  const [reviewOnly, setReviewOnly] = useState(reviewOnlyParam);
   const [currentPage, setCurrentPage] = useState(1);
   const [isPending, startTransition] = useTransition();
 
   useEffect(() => {
-    if (reviewOnlyParam) {
-      setShowReviewPanel(true);
-    }
+    setReviewOnly(reviewOnlyParam);
   }, [reviewOnlyParam]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [query, typeFilter, catFilter, statusFilter]);
+  }, [query, typeFilter, catFilter, statusFilter, featuredOnly, publicOnly, reviewOnly]);
 
-  const pendingReviewMembers = useMemo(
-    () => members.filter((m) => m.admin_notes?.startsWith('Online ')),
+  const pendingReviewCount = useMemo(
+    () => members.filter((m) => m.admin_notes?.startsWith('Online ')).length,
     [members]
   );
 
@@ -78,16 +95,19 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
     const q = query.trim().toLowerCase();
     const selectedCat = categories.find((c) => c.id === catFilter);
     return members.filter((m) => {
+      const normStatus = normalizeStatusValue(m.status);
+      if (reviewOnly && !m.admin_notes?.startsWith('Online ')) return false;
+      if (featuredOnly && !isMemberFeatured(m)) return false;
+      if (publicOnly && !m.is_film_professional) return false;
       if (typeFilter && m.membership_type_id !== typeFilter) return false;
       if (catFilter) {
         const matchesId = m.member_category_id === catFilter;
         const matchesCode =
           selectedCat &&
-          m.member_categories?.code?.toLowerCase() ===
-            selectedCat.code.toLowerCase();
+          m.member_categories?.code?.toLowerCase() === selectedCat.code.toLowerCase();
         if (!matchesId && !matchesCode) return false;
       }
-      if (statusFilter && m.status !== statusFilter) return false;
+      if (statusFilter && normStatus !== statusFilter) return false;
       if (!q) return true;
       return (
         m.fab_member_id?.toLowerCase().includes(q) ||
@@ -97,7 +117,7 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
         m.phone?.includes(q)
       );
     });
-  }, [members, categories, query, typeFilter, catFilter, statusFilter]);
+  }, [members, categories, query, typeFilter, catFilter, statusFilter, featuredOnly, publicOnly, reviewOnly]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -108,9 +128,55 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
   );
 
   function handleStatusChange(id: string, nextStatus: MemberStatus) {
-    setMembers((prev) => prev.map((m) => (m.id === id ? { ...m, status: nextStatus } : m)));
+    const isRestricted = nextStatus === 'suspended' || nextStatus === 'resigned';
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              status: nextStatus,
+              ...(isRestricted
+                ? { is_film_professional: false, film_professionals: [{ is_featured: false }] }
+                : {}),
+            }
+          : m
+      )
+    );
     startTransition(async () => {
       await updateMemberStatusAction(id, nextStatus);
+      router.refresh();
+    });
+  }
+
+  function handleTogglePublic(member: MemberRow) {
+    const nextPublic = !member.is_film_professional;
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === member.id
+          ? {
+              ...m,
+              is_film_professional: nextPublic,
+              ...(nextPublic ? {} : { film_professionals: [{ is_featured: false }] }),
+            }
+          : m
+      )
+    );
+    startTransition(async () => {
+      await toggleMemberPublicBmdbAction(member.id, nextPublic);
+      router.refresh();
+    });
+  }
+
+
+  function handleToggleFeatured(member: MemberRow) {
+    const nextFeatured = !isMemberFeatured(member);
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === member.id ? { ...m, film_professionals: [{ is_featured: nextFeatured }] } : m
+      )
+    );
+    startTransition(async () => {
+      await toggleMemberFeaturedAction(member.id, nextFeatured);
       router.refresh();
     });
   }
@@ -139,147 +205,23 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
       router.refresh();
     });
   }
-
-  function handleMarkReviewed(id: string) {
-    setMembers((prev) =>
-      prev.map((m) => (m.id === id ? { ...m, admin_notes: 'Reviewed by Admin' } : m))
-    );
-    startTransition(async () => {
-      await markMemberReviewedAction(id);
-      window.dispatchEvent(new Event('member-reviewed'));
-      router.refresh();
-    });
-  }
   return (
     <div className="space-y-4">
-      {/* Alert Banner / Toggle when online updates exist */}
-      {pendingReviewMembers.length > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs">
-          <div className="flex items-center gap-2">
-            <span className="rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold text-white">
-              {pendingReviewMembers.length} New
-            </span>
-            <span className="font-semibold text-zinc-900">
-              Members updated or submitted their profile online and await activation.
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setShowReviewPanel((prev) => !prev)}
-            className="rounded-lg border border-red-300 bg-white px-3 py-1 font-bold text-red-700 transition hover:bg-red-100"
-          >
-            {showReviewPanel ? 'Hide Review List' : 'Open Review List'}
-          </button>
-        </div>
-      )}
-
-      {/* Separate Review List for Members Who Updated / Registered Online */}
-      {showReviewPanel && pendingReviewMembers.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-amber-300 bg-amber-50/50 shadow-2xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-100/70 px-4 py-2.5">
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-amber-950">
-                Profile Updates &amp; New Registrations Awaiting Activation ({pendingReviewMembers.length})
-              </h3>
-              <p className="text-[11px] text-amber-900">
-                Inspect their submitted details or switch their status from Registered / Inactive to Active.
-              </p>
-            </div>
-            {reviewOnlyParam && (
-              <Link
-                href="/admin/members"
-                onClick={() => setShowReviewPanel(false)}
-                className="text-[11px] font-bold text-amber-900 underline hover:text-amber-700"
-              >
-                Close Alert View
-              </Link>
-            )}
-          </div>
-
-          <div className="overflow-x-auto bg-white">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-zinc-200 bg-zinc-50 text-[10px] font-semibold uppercase text-zinc-500">
-                <tr>
-                  <th className="px-3.5 py-2">FAB ID</th>
-                  <th className="px-3.5 py-2">Member</th>
-                  <th className="px-3.5 py-2">Update Type</th>
-                  <th className="px-3.5 py-2">Current Status</th>
-                  <th className="px-3.5 py-2 text-right">Admin Controls</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {pendingReviewMembers.map((m) => (
-                  <tr key={m.id} className="hover:bg-amber-50/40">
-                    <td className="px-3.5 py-2.5 font-mono font-bold text-amber-800">
-                      {m.fab_member_id || 'Pending ID'}
-                    </td>
-                    <td className="px-3.5 py-2.5">
-                      <div className="font-semibold text-zinc-900">{m.full_name}</div>
-                      <div className="text-[11px] text-zinc-500">
-                        {m.professional_category || '—'} • CID: {m.cid_number || '—'} • {m.phone || '—'}
-                      </div>
-                    </td>
-                    <td className="px-3.5 py-2.5">
-                      <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                        {m.admin_notes}
-                      </span>
-                    </td>
-                    <td className="px-3.5 py-2.5">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                          STATUS_BADGE[m.status] || STATUS_BADGE.registered
-                        }`}
-                      >
-                        {m.status === 'registered' ? 'Registered / Inactive' : m.status}
-                      </span>
-                    </td>
-                    <td className="px-3.5 py-2.5 text-right space-x-2">
-                      <Link
-                        href={`/admin/members/${m.id}/edit`}
-                        className="inline-block rounded border border-zinc-300 bg-white px-2.5 py-1 font-semibold text-zinc-700 hover:bg-zinc-50"
-                      >
-                        Review Details
-                      </Link>
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleActivate(m.id)}
-                        className="rounded bg-emerald-600 px-2.5 py-1 font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-                      >
-                        Activate (Set Active)
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleMarkReviewed(m.id)}
-                        className="rounded border border-zinc-200 bg-zinc-50 px-2 py-1 font-semibold text-zinc-600 hover:bg-zinc-100 disabled:opacity-50"
-                      >
-                        Keep Registered
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      {/* Compact Filter Bar */}
-      <div className="grid grid-cols-1 gap-2.5 rounded-xl border border-zinc-200 bg-white p-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Compact Filter Bar Matching BMDB Films */}
+      <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 shadow-2xs">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search FAB01, name, CID, phone..."
-          className="rounded-lg border border-zinc-300 px-3 py-1.5 text-xs focus:border-amber-600 focus:outline-none lg:col-span-2"
+          placeholder="Search FAB ID, name, CID, phone..."
+          className="min-w-[200px] flex-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs focus:border-amber-600 focus:outline-none"
         />
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
+          className="rounded-xl border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
         >
-          <option value="">All 3 Types</option>
+          <option value="">All Types</option>
           {membershipTypes.map((t) => (
             <option key={t.id} value={t.id}>{t.name}</option>
           ))}
@@ -287,9 +229,9 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
         <select
           value={catFilter}
           onChange={(e) => setCatFilter(e.target.value)}
-          className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
+          className="rounded-xl border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
         >
-          <option value="">All 4 Categories</option>
+          <option value="">All Categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>{c.name}</option>
           ))}
@@ -297,169 +239,179 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
+          className="rounded-xl border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
         >
           <option value="">All Statuses</option>
-          <option value="registered">Registered / Inactive</option>
           <option value="active">Active</option>
+          <option value="registered">Registered / Inactive</option>
           <option value="suspended">Suspended</option>
-          <option value="resigned">Resigned</option>
-          <option value="deceased">Deceased</option>
+          <option value="resigned">Resigned / Expired</option>
         </select>
+        <button
+          type="button"
+          onClick={() => setPublicOnly((prev) => !prev)}
+          className={`rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+            publicOnly
+              ? 'border-sky-600 bg-sky-600 text-white'
+              : 'border-zinc-300 bg-white text-zinc-700 hover:bg-sky-50'
+          }`}
+        >
+          {publicOnly ? '✓ Public BMDB' : 'Public BMDB'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setFeaturedOnly((prev) => !prev)}
+          className={`rounded-xl border px-2.5 py-1.5 text-xs font-semibold transition ${
+            featuredOnly
+              ? 'border-amber-600 bg-amber-600 text-white'
+              : 'border-zinc-300 bg-white text-zinc-700 hover:bg-amber-50'
+          }`}
+        >
+          {featuredOnly ? '★ Featured' : '☆ Featured'}
+        </button>
+        {pendingReviewCount > 0 && (
+          <button
+            type="button"
+            onClick={() => setReviewOnly((prev) => !prev)}
+            className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
+              reviewOnly
+                ? 'border-red-600 bg-red-600 text-white'
+                : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+            }`}
+          >
+            {pendingReviewCount} New Updates
+          </button>
+        )}
       </div>
-      {/* Desktop Compact Table */}
-      <div className="hidden overflow-hidden rounded-xl border border-zinc-200 bg-white md:block">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-zinc-200 bg-zinc-50 text-[11px] font-semibold uppercase text-zinc-500">
-            <tr>
-              <th className="px-3.5 py-2.5">FAB ID</th>
-              <th className="px-3.5 py-2.5">Member</th>
-              <th className="px-3.5 py-2.5">Type &amp; Category</th>
-              <th className="px-3.5 py-2.5">Designation</th>
-              <th className="px-3.5 py-2.5">Status</th>
-              <th className="px-3.5 py-2.5 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-zinc-100">
-            {paginated.map((m) => {
-              const normalizedStatus: MemberStatus =
-                (m.status as string) === 'inactive' ? 'registered' : m.status;
-              return (
-                <tr key={m.id} className="hover:bg-zinc-50/80">
-                  <td className="px-3.5 py-2.5 font-mono font-bold text-amber-800">
-                    {m.fab_member_id || '—'}
-                  </td>
-                  <td className="px-3.5 py-2.5">
-                    <div className="flex items-center gap-2.5">
-                      {m.passport_photo_url ? (
-                        <img src={m.passport_photo_url} alt="" className="h-8 w-8 rounded-full object-cover" />
-                      ) : (
-                        <div className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-200 font-bold text-zinc-600">
-                          {m.full_name[0]}
-                        </div>
-                      )}
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5 font-semibold text-zinc-900">
-                          <span>{m.full_name}</span>
-                          {m.admin_notes?.startsWith('Online ') && (
-                            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-300">
-                              {m.admin_notes.includes('Update') ? 'Updated Online' : 'New Online'}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-zinc-500">{m.phone || m.cid_number || '—'}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-3.5 py-2.5">
-                    <div className="font-medium text-zinc-800">{m.membership_types?.name || '—'}</div>
-                    <div className="text-[11px] text-zinc-500">{m.member_categories?.name || '—'}</div>
-                  </td>
-                  <td className="px-3.5 py-2.5 text-zinc-700">{m.professional_category || '—'}</td>
-                  <td className="px-3.5 py-2.5">
-                    <select
-                      disabled={isPending}
-                      value={normalizedStatus}
-                      onChange={(e) => handleStatusChange(m.id, e.target.value as MemberStatus)}
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${
-                        STATUS_BADGE[normalizedStatus] || STATUS_BADGE.registered
-                      }`}
-                    >
-                      <option value="registered">Registered / Inactive</option>
-                      <option value="active">Active</option>
-                      <option value="suspended">Suspended</option>
-                      <option value="resigned">Resigned</option>
-                      <option value="deceased">Deceased</option>
-                    </select>
-                  </td>
-                  <td className="px-3.5 py-2.5 text-right space-x-2">
-                    {m.admin_notes?.startsWith('Online ') && (
-                      <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => handleActivate(m.id)}
-                        className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200 transition hover:bg-emerald-100"
-                      >
-                        Activate
-                      </button>
-                    )}
-                    <Link href={`/admin/members/${m.id}/edit`} className="font-semibold text-zinc-700 hover:text-amber-700">
-                      Edit
-                    </Link>
+
+      {/* 3-Column Card Grid Matching BMDB Films Catalog */}
+      <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
+        {paginated.map((m) => {
+          const normalizedStatus = normalizeStatusValue(m.status);
+          const featured = isMemberFeatured(m);
+          const isPublic = Boolean(m.is_film_professional);
+          const needsReview = Boolean(m.admin_notes?.startsWith('Online '));
+
+          return (
+            <div
+              key={m.id}
+              className={`flex flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
+                needsReview ? 'border-amber-400 ring-1 ring-amber-200' : 'border-zinc-200 hover:border-amber-300'
+              }`}
+            >
+              {/* Top Row: Photo + Member Details */}
+              <div className="flex gap-3">
+                {m.passport_photo_url ? (
+                  <img
+                    src={m.passport_photo_url}
+                    alt={m.full_name}
+                    className="h-20 w-16 shrink-0 rounded-lg object-cover ring-1 ring-zinc-200"
+                  />
+                ) : (
+                  <div className="flex h-20 w-16 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-sm font-bold text-zinc-400 ring-1 ring-zinc-200">
+                    {m.full_name[0]}
+                  </div>
+                )}
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="font-mono text-[11px] font-bold text-amber-800">
+                      {m.fab_member_id || 'NO ID'}
+                    </span>
+                    <span className="truncate text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+                      {m.membership_types?.code || 'MEMBER'}
+                    </span>
+                  </div>
+
+                  <h3 className="mt-0.5 truncate text-sm font-bold text-zinc-900">
+                    {m.full_name}
+                  </h3>
+                  <p className="truncate text-[11px] text-zinc-500">
+                    {m.professional_category || m.member_categories?.name || 'General Member'}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11px] text-zinc-400">
+                    {m.phone || m.cid_number || 'No contact'}
+                  </p>
+
+                  {needsReview && (
+                    <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
+                      {m.admin_notes}
+                    </span>
+                  )}
+                </div>
+              </div>
+              {/* Bottom Bar: Public BMDB + Feature/Unfeature (when BMDB is On) + Status + Actions */}
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-zinc-100 pt-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {normalizedStatus !== 'suspended' && normalizedStatus !== 'resigned' && (
                     <button
                       type="button"
-                      onClick={() => handleDelete(m.id, m.full_name, m.fab_member_id)}
-                      className="font-semibold text-red-600 hover:text-red-800"
+                      disabled={isPending}
+                      onClick={() => handleTogglePublic(m)}
+                      title="Toggle Public BMDB visibility"
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 transition ${
+                        isPublic
+                          ? 'bg-sky-50 text-sky-700 ring-sky-200 hover:bg-sky-100'
+                          : 'bg-zinc-100 text-zinc-500 ring-zinc-300 hover:bg-zinc-200'
+                      }`}
                     >
-                      Delete
+                      {isPublic ? '✓ BMDB' : 'BMDB Off'}
                     </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      {/* Mobile Compact Cards */}
-      <div className="space-y-2.5 md:hidden">
-        {paginated.map((m) => {
-          const normalizedStatus: MemberStatus =
-            (m.status as string) === 'inactive' ? 'registered' : m.status;
-          return (
-            <div key={m.id} className="rounded-xl border border-zinc-200 bg-white p-3.5 shadow-2xs">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  {m.passport_photo_url ? (
-                    <img src={m.passport_photo_url} alt="" className="h-9 w-9 rounded-full object-cover" />
-                  ) : (
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold">
-                      {m.full_name[0]}
-                    </div>
                   )}
-                  <div>
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-bold text-amber-800">
-                        {m.fab_member_id || '—'}
-                      </span>
-                      {m.admin_notes?.startsWith('Online ') && (
-                        <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-amber-300">
-                          {m.admin_notes.includes('Update') ? 'Updated Online' : 'New Online'}
-                        </span>
-                      )}
-                    </div>
-                    <h4 className="text-sm font-bold text-zinc-900">{m.full_name}</h4>
-                    <p className="text-[11px] text-zinc-500">{m.professional_category} • {m.membership_types?.name}</p>
-                  </div>
+
+                  {isPublic && normalizedStatus !== 'suspended' && normalizedStatus !== 'resigned' && (
+                    <button
+                      type="button"
+                      disabled={isPending}
+                      onClick={() => handleToggleFeatured(m)}
+                      title={featured ? 'Click to unfeature' : 'Click to feature'}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 transition ${
+                        featured
+                          ? 'bg-amber-600 text-white ring-amber-600 hover:bg-amber-700'
+                          : 'bg-zinc-100 text-zinc-600 ring-zinc-300 hover:bg-amber-100 hover:text-amber-900'
+                      }`}
+                    >
+                      {featured ? '★ Unfeature' : '☆ Feature'}
+                    </button>
+                  )}
+
+                  <select
+                    disabled={isPending}
+                    value={normalizedStatus}
+                    onChange={(e) => handleStatusChange(m.id, e.target.value as MemberStatus)}
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${
+                      STATUS_BADGE[normalizedStatus] || STATUS_BADGE.registered
+                    }`}
+                  >
+                    <option value="active">Active</option>
+                    <option value="registered">Registered / Inactive</option>
+                    <option value="suspended">Suspended</option>
+                    <option value="resigned">Resigned / Expired</option>
+                  </select>
                 </div>
-                <select
-                  value={normalizedStatus}
-                  onChange={(e) => handleStatusChange(m.id, e.target.value as MemberStatus)}
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${
-                    STATUS_BADGE[normalizedStatus] || STATUS_BADGE.registered
-                  }`}
-                >
-                  <option value="registered">Registered / Inactive</option>
-                  <option value="active">Active</option>
-                  <option value="suspended">Suspended</option>
-                  <option value="resigned">Resigned</option>
-                  <option value="deceased">Deceased</option>
-                </select>
-              </div>
-              <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-2.5 text-xs">
-                <span className="text-zinc-500">{m.phone || 'No phone'}</span>
-                <div className="space-x-3">
-                  {m.admin_notes?.startsWith('Online ') && (
+
+                <div className="flex items-center gap-2">
+                  {needsReview && (
                     <button
                       type="button"
                       disabled={isPending}
                       onClick={() => handleActivate(m.id)}
-                      className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-700 ring-1 ring-emerald-200"
+                      className="rounded bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-emerald-700"
                     >
                       Activate
                     </button>
                   )}
-                  <Link href={`/admin/members/${m.id}/edit`} className="font-semibold text-amber-800">Edit</Link>
-                  <button type="button" onClick={() => handleDelete(m.id, m.full_name, m.fab_member_id)} className="font-semibold text-red-600">
+                  <Link
+                    href={`/admin/members/${m.id}/edit`}
+                    className="font-semibold text-amber-800 hover:text-amber-600"
+                  >
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(m.id, m.full_name, m.fab_member_id)}
+                    className="font-semibold text-red-600 hover:text-red-800"
+                  >
                     Delete
                   </button>
                 </div>

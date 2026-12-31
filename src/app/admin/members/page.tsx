@@ -13,9 +13,10 @@ export default async function AdminMembersPage() {
       .select(`
         id, fab_member_id, full_name, stage_name, cid_number, phone,
         status, expiry_date, passport_photo_url, professional_category,
-        membership_type_id, member_category_id,
+        admin_notes, membership_type_id, member_category_id,
         membership_types ( name, code ),
-        member_categories ( name, code )
+        member_categories ( name, code ),
+        film_professionals ( is_featured )
       `)
       .order('created_at', { ascending: false }),
     supabase.from('membership_types').select('id, name, code').order('sort_order'),

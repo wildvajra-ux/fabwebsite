@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { FeaturedToggleButton } from '@/components/admin/FeaturedToggleButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,9 +12,7 @@ export default async function AdminOverviewPage() {
     supabase.from('awards_festivals').select('*', { count: 'exact', head: true }),
     supabase
       .from('members')
-      .select(
-        'id, fab_member_id, full_name, professional_category, status, admin_notes, film_professionals ( is_featured )'
-      )
+      .select('id, fab_member_id, full_name, professional_category, status, admin_notes')
       .ilike('admin_notes', 'Online %')
       .order('updated_at', { ascending: false }),
   ]);
@@ -64,59 +61,49 @@ export default async function AdminOverviewPage() {
                 {newUpdates.length} New
               </span>
               <h3 className="text-sm font-bold text-zinc-900">
-                Profile Updates &amp; New Registrations Awaiting Activation
+                Profile Updates &amp; New Registrations Awaiting Review
               </h3>
             </div>
             <Link
               href="/admin/members?review=1"
               className="text-xs font-semibold text-amber-900 underline hover:text-amber-700"
             >
-              Open Review Controls &rarr;
+              View in Directory &rarr;
             </Link>
           </div>
 
           <div className="divide-y divide-zinc-200 bg-white">
-            {newUpdates.map((m) => {
-              const proRecord = Array.isArray(m.film_professionals)
-                ? m.film_professionals[0]
-                : m.film_professionals;
-              const isFeatured = Boolean(proRecord?.is_featured);
-
-              return (
-                <div
-                  key={m.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-amber-800">
-                        {m.fab_member_id || 'Pending ID'}
-                      </span>
-                      <span className="font-bold text-zinc-900">{m.full_name}</span>
-                      <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
-                        {m.admin_notes}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-zinc-500">
-                      {m.professional_category || 'General Member'} • Status:{' '}
-                      <strong>
-                        {m.status === 'registered' ? 'Registered / Inactive' : m.status}
-                      </strong>
-                    </p>
-                  </div>
-
+            {newUpdates.map((m) => (
+              <div
+                key={m.id}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs"
+              >
+                <div>
                   <div className="flex items-center gap-2">
-                    <FeaturedToggleButton memberId={m.id} initialFeatured={isFeatured} />
-                    <Link
-                      href={`/admin/members/${m.id}/edit`}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
-                    >
-                      Review &amp; Activate
-                    </Link>
+                    <span className="font-mono font-bold text-amber-800">
+                      {m.fab_member_id || 'Pending ID'}
+                    </span>
+                    <span className="font-bold text-zinc-900">{m.full_name}</span>
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                      {m.admin_notes}
+                    </span>
                   </div>
+                  <p className="mt-0.5 text-[11px] text-zinc-500">
+                    {m.professional_category || 'General Member'} • Status:{' '}
+                    <strong>
+                      {m.status === 'registered' ? 'Registered / Inactive' : m.status}
+                    </strong>
+                  </p>
                 </div>
-              );
-            })}
+
+                <Link
+                  href={`/admin/members/${m.id}/edit`}
+                  className="rounded-lg bg-emerald-600 px-3.5 py-1.5 font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  Review &amp; Activate &rarr;
+                </Link>
+              </div>
+            ))}
           </div>
         </div>
       )}

@@ -134,74 +134,6 @@ export function MemberRegistrationForm({
   const feeAmount = Number(activeTier?.new_fee_btn ?? 0);
   const isCompanyCategory = selectedCategory?.code === 'producers_companies';
 
-  async function handleApproveAndActivate() {
-    if (!initialData?.id) return;
-    setSubmitting(true);
-    setErrorMsg('');
-
-    const { activateMemberAction } = await import('@/app/admin/members/actions');
-
-    if (activeTier) {
-      const payload: RegisterMemberPayload = {
-        fab_member_id: fabId,
-        membership_type_id: typeId,
-        member_category_id: categoryId,
-        member_group_code: selectedCategory?.code || 'film_workers',
-        primary_fee_tier_id: activeTier.id,
-        professional_category: activeTier.designation,
-        secondary_tier_ids: [],
-        full_name: fullName,
-        stage_name: stageName,
-        cid_number: cidNumber,
-        phone,
-        email,
-        public_email: publicEmail || email,
-        date_of_birth: dob,
-        gender,
-        permanent_dzongkhag: permDz,
-        permanent_gewog: permGw,
-        permanent_village: permVl,
-        present_dzongkhag: sameAddress ? permDz : presDz,
-        present_gewog: sameAddress ? permGw : presGw,
-        present_village: sameAddress ? permVl : presVl,
-        education_level: education,
-        professional_experience: experience,
-        bio_summary: bio,
-        awards_won: awardsWon,
-        social_links: socials,
-        is_film_professional: isPro,
-        status: 'active',
-        joined_date: joinedDate,
-        expiry_date: selectedType?.requires_renewal ? expiryDate : null,
-        passport_photo_url: photoUrl,
-        application_fee_btn: feeAmount,
-        payment_mode: paymentMode,
-        payment_txn_id: txnId,
-        payment_receipt_url: receiptUrl,
-        debit_mandate_url: mandateUrl,
-        company_name: isCompanyCategory ? companyName : undefined,
-        bicma_license_no: isCompanyCategory ? bicmaNo : undefined,
-      };
-      const saveRes = await updateMemberAction(initialData.id, payload);
-      if (saveRes?.error) {
-        setSubmitting(false);
-        setErrorMsg(saveRes.error);
-        return;
-      }
-    }
-
-    const res = await activateMemberAction(initialData.id);
-    setSubmitting(false);
-    if (res?.error) {
-      setErrorMsg(res.error);
-      return;
-    }
-
-    window.dispatchEvent(new Event('member-reviewed'));
-    router.push('/admin/members');
-    router.refresh();
-  }
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!activeTier) return;
@@ -253,11 +185,19 @@ export function MemberRegistrationForm({
       ? await updateMemberAction(initialData.id, payload)
       : await registerMemberAction(payload);
 
-    setSubmitting(false);
     if (res.error) {
+      setSubmitting(false);
       setErrorMsg(res.error);
       return;
     }
+
+    if (initialData?.id) {
+      const { markMemberReviewedAction } = await import('@/app/admin/members/actions');
+      await markMemberReviewedAction(initialData.id);
+      window.dispatchEvent(new Event('member-reviewed'));
+    }
+
+    setSubmitting(false);
     router.push('/admin/members');
     router.refresh();
   }
@@ -533,20 +473,12 @@ export function MemberRegistrationForm({
         </section>
         {/* CARD 3: BMDB PROFILE & PHOTO */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
-          <div className="flex items-center justify-between bg-[#2C1A12] px-4 py-2.5">
+          <div className="bg-[#2C1A12] px-4 py-2.5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-              3. BMDB Profile & Photo
+              3. BMDB Profile &amp; Photo
             </h3>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-bold text-white">
-              <input
-                type="checkbox"
-                checked={isPro}
-                onChange={(e) => setIsPro(e.target.checked)}
-                className="rounded border-amber-400"
-              />
-              Public BMDB
-            </label>
           </div>
+
 
           <div className="grid grid-cols-2 gap-2.5 p-4">
             <div>
@@ -672,30 +604,17 @@ export function MemberRegistrationForm({
           </strong>
         </p>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {initialData?.id && (
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleApproveAndActivate}
-              className="rounded-lg bg-emerald-600 px-5 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
-            >
-              {submitting ? 'Activating...' : 'Approve & Activate →'}
-            </button>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="rounded-lg bg-[#2C1A12] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#3E261B] disabled:opacity-50"
-          >
-            {submitting
-              ? 'Saving...'
-              : initialData?.id
-              ? 'Save Profile Changes →'
-              : 'Save & Register Member →'}
-          </button>
-        </div>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="rounded-lg bg-[#2C1A12] px-5 py-2 text-xs font-bold text-white transition hover:bg-[#3E261B] disabled:opacity-50"
+        >
+          {submitting
+            ? 'Saving...'
+            : initialData?.id
+            ? 'Save Profile Changes →'
+            : 'Save & Register Member →'}
+        </button>
       </div>
     </form>
   );

@@ -15,7 +15,11 @@ export default async function EditMemberPage({
 
   const [memberRes, companyRes, typesRes, categoriesRes, tiersRes, locationsRes] =
     await Promise.all([
-      supabase.from('members').select('*').eq('id', id).single(),
+      supabase
+        .from('members')
+        .select('*, film_professionals ( is_featured )')
+        .eq('id', id)
+        .single(),
       supabase
         .from('production_companies')
         .select('company_name, bicma_license_no')
@@ -33,8 +37,13 @@ export default async function EditMemberPage({
 
   if (!memberRes.data) notFound();
 
+  const proRecord = Array.isArray(memberRes.data.film_professionals)
+    ? memberRes.data.film_professionals[0]
+    : memberRes.data.film_professionals;
+
   const initialData = {
     ...memberRes.data,
+    is_featured: Boolean(proRecord?.is_featured),
     company_name: companyRes.data?.company_name || '',
     bicma_license_no: companyRes.data?.bicma_license_no || '',
   };
