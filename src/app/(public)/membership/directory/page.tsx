@@ -13,14 +13,14 @@ export const metadata: Metadata = {
 
 const STATUS_FILTERS = [
   { label: 'All Statuses', value: 'ALL' },
+  { label: 'Registered / Inactive', value: 'registered' },
   { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
   { label: 'Suspended', value: 'suspended' },
-  { label: 'Resigned / Expired', value: 'resigned_expired' },
+  { label: 'Resigned / Deceased', value: 'resigned_deceased' },
 ];
 
 function renderStatusCell(member: any) {
-  const raw = String(member.status || 'active').toLowerCase();
+  const raw = String(member.status || 'registered').toLowerCase();
   const encodedName = encodeURIComponent(member.full_name || '');
 
   if (raw === 'active') {
@@ -32,18 +32,18 @@ function renderStatusCell(member: any) {
     );
   }
 
-  if (raw === 'inactive') {
+  if (raw === 'registered' || raw === 'inactive') {
     return (
       <div className="inline-flex flex-wrap items-center justify-end gap-1.5 sm:justify-start">
         <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-          Inactive
+          Registered / Inactive
         </span>
         <Link
-          href={`/membership/apply?mode=renewal&name=${encodedName}`}
+          href={`/membership/update-profile?name=${encodedName}`}
           className="rounded bg-[#B45309] px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-[#D97706]"
         >
-          Renew &rarr;
+          Update &rarr;
         </Link>
       </div>
     );
@@ -68,7 +68,7 @@ function renderStatusCell(member: any) {
 
   return (
     <span className="inline-flex items-center rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-bold text-zinc-700 ring-1 ring-zinc-300">
-      Resigned / Expired
+      Resigned / Deceased
     </span>
   );
 }
@@ -109,13 +109,14 @@ export default async function RegisteredMemberDirectoryPage({
   }
 
   if (activeStatus !== 'ALL') {
-    if (activeStatus === 'resigned_expired') {
-      query = query.in('status', ['resigned', 'expired']);
+    if (activeStatus === 'resigned_deceased') {
+      query = query.in('status', ['resigned', 'deceased']);
+    } else if (activeStatus === 'registered') {
+      query = query.in('status', ['registered', 'inactive']);
     } else {
       query = query.eq('status', activeStatus);
     }
   }
-
   const { data: membersData, count } = await query;
   const members = membersData || [];
   const totalCount = count || 0;

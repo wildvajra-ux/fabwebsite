@@ -92,23 +92,32 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href;
             return (
-              <Link
+              <div
                 key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
                 className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   active
                     ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200'
                     : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
                 }`}
               >
-                <span>{item.label}</span>
+                <Link
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  className="flex-1"
+                >
+                  {item.label}
+                </Link>
                 {item.href === '/admin/members' && newOnlineCount > 0 && (
-                  <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white">
+                  <Link
+                    href="/admin/members?review=1"
+                    onClick={() => setOpen(false)}
+                    title="View updated & new profiles pending review"
+                    className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-red-700"
+                  >
                     {newOnlineCount} New
-                  </span>
+                  </Link>
                 )}
-              </Link>
+              </div>
             );
           })}
 

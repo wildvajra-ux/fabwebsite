@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { createServerSupabase } from '@/lib/supabase/server';
 
 export interface PublicMemberPayload {
@@ -70,6 +71,7 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
         social_links: payload.social_links,
         passport_photo_url: payload.passport_photo_url,
         is_film_professional: payload.is_film_professional,
+        status: 'registered',
         admin_notes: `Online Profile Update (${new Date().toLocaleDateString('en-GB')})`,
       })
       .eq('id', existing.id);
@@ -77,6 +79,9 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
     if (updateErr) {
       return { error: updateErr.message || 'Could not update profile.' };
     }
+
+    revalidatePath('/admin/members');
+    revalidatePath('/membership/directory');
     return { ok: true };
   }
 
@@ -119,13 +124,16 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
     payment_receipt_url: payload.payment_receipt_url || null,
     payment_txn_id: payload.payment_txn_id || null,
     is_film_professional: payload.is_film_professional,
-    status: 'inactive',
+    status: 'registered',
     admin_notes: `Online New Registration (${new Date().toLocaleDateString('en-GB')})`,
   });
 
   if (insertErr) {
     return { error: insertErr.message || 'Could not submit registration.' };
   }
+
+  revalidatePath('/admin/members');
+  revalidatePath('/membership/directory');
   return { ok: true };
 }
 
