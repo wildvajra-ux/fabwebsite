@@ -97,7 +97,7 @@ export default async function AdminOverviewPage() {
                 </div>
 
                 <Link
-                  href="/admin/members?review=1"
+                  href={`/admin/members/${m.id}/edit`}
                   className="rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white hover:bg-emerald-700"
                 >
                   Review &amp; Activate
