@@ -3,7 +3,7 @@
 import { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
+import { verifyMemberForUpdateAction } from '@/app/(public)/membership/actions';
 import {
   MemberApplicationForm,
   MemberFormInitialData,
@@ -14,6 +14,8 @@ function UpdateProfileContent() {
   const preselectedName = searchParams.get('name') || '';
 
   const [cidInput, setCidInput] = useState('');
+  const [secondFactor, setSecondFactor] = useState('');
+  const [needsSecondCheck, setNeedsSecondCheck] = useState(false);
   const [member, setMember] = useState<MemberFormInitialData | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [error, setError] = useState('');
@@ -26,36 +28,33 @@ function UpdateProfileContent() {
       return;
     }
 
+    if (needsSecondCheck && !secondFactor.trim()) {
+      setError('Please enter your registered Phone Number or Date of Birth to continue.');
+      return;
+    }
+
     setVerifying(true);
     setError('');
 
-    try {
-      const supabase = createClient();
-      const { data, error: rpcErr } = await supabase.rpc('verify_member_by_cid', {
-        p_cid: cleanCid,
-      });
+    const res = await verifyMemberForUpdateAction(
+      cleanCid,
+      needsSecondCheck ? secondFactor : undefined
+    );
 
-      if (rpcErr) throw rpcErr;
+    setVerifying(false);
 
-      const found = Array.isArray(data) ? data[0] : data;
-      if (!found) {
-        setError(
-          'No registered member found with this CID number. Please check your 11-digit CID or submit a new registration.'
-        );
-        return;
-      }
-
-      setMember({
-        ...found,
-        cid_number: cleanCid,
-      });
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : 'Unable to verify CID right now.'
-      );
-    } finally {
-      setVerifying(false);
+    if (res?.requiresSecondCheck) {
+      setNeedsSecondCheck(true);
+      if (res.error) setError(res.error);
+      return;
     }
+
+    if (res?.error || !res?.member) {
+      setError(res?.error || 'Unable to verify CID right now.');
+      return;
+    }
+
+    setMember(res.member as MemberFormInitialData);
   }
 
   return (
@@ -87,7 +86,7 @@ function UpdateProfileContent() {
               rel="noopener noreferrer"
               className="text-[#9A3412] underline decoration-amber-400/70 underline-offset-4 transition hover:text-[#B45309]"
             >
-              Member TOR (PDF) &#8599;
+              Member TOR (PDF) ↗
             </a>
             <span className="text-zinc-300">|</span>
             <Link
@@ -126,6 +125,8 @@ function UpdateProfileContent() {
                 onClick={() => {
                   setMember(null);
                   setCidInput('');
+                  setSecondFactor('');
+                  setNeedsSecondCheck(false);
                   setError('');
                 }}
                 className="rounded border border-zinc-300 bg-white px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:bg-[#F3F4F7]"
@@ -186,19 +187,49 @@ function UpdateProfileContent() {
                 value={cidInput}
                 onChange={(e) => {
                   setCidInput(e.target.value.replace(/\D/g, ''));
+                  setNeedsSecondCheck(false);
+                  setSecondFactor('');
                   setError('');
                 }}
                 placeholder="Enter 11-digit CID number"
-                className="mt-1 w-full rounded-lg border border-zinc-300 bg-[#FAF8F5] px-3.5 py-2.5 font-mono text-sm tracking-wider focus:border-[#B45309] focus:bg-white focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-zinc-300 bg-[#FAF8F5] px-3.5 py-2.5 font-mono text-base tracking-wider focus:border-[#B45309] focus:bg-white focus:outline-none sm:text-sm"
               />
             </div>
+
+            {needsSecondCheck && (
+              <div className="space-y-1.5 rounded-lg border border-amber-200 bg-amber-50/70 p-3">
+                <label
+                  htmlFor="second-factor"
+                  className="block text-xs font-bold text-amber-950"
+                >
+                  Additional Verification Required <span className="text-red-600">*</span>
+                </label>
+                <p className="text-[11px] text-amber-900">
+                  This profile has already been updated once. Enter your{' '}
+                  <strong>registered 8-digit Phone Number</strong> or{' '}
+                  <strong>Date of Birth (YYYY-MM-DD)</strong> to confirm your identity.
+                </p>
+                <input
+                  id="second-factor"
+                  type="text"
+                  required
+                  value={secondFactor}
+                  onChange={(e) => {
+                    setSecondFactor(e.target.value);
+                    setError('');
+                  }}
+                  placeholder="e.g. 17123456 or 1990-05-15"
+                  className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-3.5 py-2 font-mono text-base focus:border-[#B45309] focus:outline-none sm:text-sm"
+                />
+              </div>
+            )}
 
             <button
               type="submit"
               disabled={verifying}
               className="w-full rounded-lg bg-[#2C1A12] py-2.5 text-xs font-bold text-amber-300 shadow-2xs transition hover:bg-[#B45309] hover:text-white disabled:opacity-50 sm:text-sm"
             >
-              {verifying ? 'Verifying CID...' : 'Verify & Load My Profile \u2192'}
+              {verifying ? 'Verifying...' : 'Verify & Load My Profile \u2192'}
             </button>
           </form>
         ) : (

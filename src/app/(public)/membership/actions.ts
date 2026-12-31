@@ -145,3 +145,75 @@ export async function getBhutanLocationsAction() {
     .order('name');
   return data ?? [];
 }
+export async function verifyMemberForUpdateAction(
+  cid: string,
+  secondFactor?: string
+) {
+  const supabase = await createServerSupabase();
+  const cleanCid = cid.replace(/\s+/g, '');
+
+  const { data, error: rpcErr } = await supabase.rpc('verify_member_by_cid', {
+    p_cid: cleanCid,
+  });
+
+  if (rpcErr) {
+    return { error: rpcErr.message };
+  }
+
+  const found = Array.isArray(data) ? data[0] : data;
+  if (!found) {
+    return {
+      error:
+        'No registered member found with this CID number. Please check your 11-digit CID or submit a new registration.',
+    };
+  }
+
+  // Check if member has already registered/updated online previously
+  const { data: meta } = await supabase
+    .from('members')
+    .select('admin_notes, phone, date_of_birth')
+    .eq('id', found.id)
+    .single();
+
+  const hasUpdatedBefore = Boolean(
+    (meta?.admin_notes || found.admin_notes || '').trim()
+  );
+  const savedPhoneDigits = (meta?.phone || found.phone || '').replace(/\D/g, '').slice(-8);
+  const savedDob = (meta?.date_of_birth || found.date_of_birth || '').trim();
+
+  // Require second verification only on repeat updates when phone or DOB exists
+  if (hasUpdatedBefore && (savedPhoneDigits || savedDob)) {
+    const input = (secondFactor || '').trim();
+    if (!input) {
+      return {
+        requiresSecondCheck: true,
+        hasPhone: Boolean(savedPhoneDigits),
+        hasDob: Boolean(savedDob),
+      };
+    }
+
+    const inputDigits = input.replace(/\D/g, '').slice(-8);
+    const phoneMatches =
+      Boolean(savedPhoneDigits) &&
+      inputDigits.length >= 8 &&
+      inputDigits === savedPhoneDigits;
+    const dobMatches = Boolean(savedDob) && input === savedDob;
+
+    if (!phoneMatches && !dobMatches) {
+      return {
+        requiresSecondCheck: true,
+        hasPhone: Boolean(savedPhoneDigits),
+        hasDob: Boolean(savedDob),
+        error:
+          'The phone number or date of birth does not match our records for this CID.',
+      };
+    }
+  }
+
+  return {
+    member: {
+      ...found,
+      cid_number: cleanCid,
+    },
+  };
+}
