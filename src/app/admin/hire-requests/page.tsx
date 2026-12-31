@@ -1,4 +1,5 @@
 import { createServerSupabase } from '@/lib/supabase/server';
+import { DeleteHireRequestButton } from '@/components/admin/DeleteHireRequestButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,10 +24,33 @@ export default async function HireRequestsPage() {
       ) : (
         <div className="space-y-2.5">
           {requests.map((r) => (
-            <div key={r.id} className="rounded-xl border border-zinc-200 bg-white p-4 text-xs">
-              <div className="font-bold text-zinc-900">{r.client_name} → {r.professional_name}</div>
-              <div className="mt-1 text-zinc-600">{r.project_type} • {r.client_phone} • {r.client_email}</div>
-              {r.message && <p className="mt-2 text-zinc-700">{r.message}</p>}
+            <div key={r.id} className="rounded-xl border border-zinc-200 bg-white p-4 text-xs shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-bold text-zinc-900">
+                  {r.client_name}
+                  {r.organization_name ? ` (${r.organization_name})` : ''} &rarr;{' '}
+                  <span className="text-amber-800">{r.professional_name || 'Talent Inquiry'}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  {r.created_at && (
+                    <span className="text-[11px] text-zinc-400">
+                      {new Date(r.created_at).toLocaleDateString('en-GB')}
+                    </span>
+                  )}
+                  <DeleteHireRequestButton
+                    requestId={r.id}
+                    clientName={r.client_name || 'this client'}
+                  />
+                </div>
+              </div>
+              <div className="mt-1 text-zinc-600">
+                {r.project_type} • {r.client_phone || 'No phone'} • {r.client_email}
+              </div>
+              {(r.project_details || r.message) && (
+                <p className="mt-2 whitespace-pre-line rounded-lg bg-zinc-50 p-2.5 text-zinc-700">
+                  {r.project_details || r.message}
+                </p>
+              )}
             </div>
           ))}
         </div>

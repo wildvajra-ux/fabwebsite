@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { createServerSupabase } from '@/lib/supabase/server';
-
+import { HireTalentModal } from '@/components/public/HireTalentModal';
 export const revalidate = 60;
 
 export async function generateMetadata({
@@ -216,22 +216,10 @@ export default async function ProfessionalDetailPage({
 
             {/* Hire / Contact & Social Actions */}
             <div className="flex flex-wrap items-center justify-center gap-3 border-t border-zinc-100 pt-4 sm:justify-start">
-              {pro.public_email ? (
-                <a
-                  href={`mailto:${pro.public_email}?subject=Production%20Inquiry%20via%20Film%20Association%20of%20Bhutan`}
-                  className="rounded-lg bg-[#B45309] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#D97706]"
-                >
-                  ✉ Contact / Hire Directly
-                </a>
-              ) : (
-                <Link
-                  href="/contact"
-                  className="rounded-lg bg-[#B45309] px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#D97706]"
-                >
-                  Inquire via FAB Secretariat
-                </Link>
-              )}
-
+              <HireTalentModal
+                professionalId={pro.id}
+                professionalName={pro.display_name}
+              />
               {socials.facebook && (
                 <a
                   href={socials.facebook}
@@ -334,3 +322,4 @@ export default async function ProfessionalDetailPage({
     </div>
   );
 }
+

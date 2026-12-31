@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { createClient } from '@/lib/supabase/client';
+import { submitHireRequestAction } from '@/app/(public)/professionals/actions';
 
 export function HireTalentForm({
   professionalId,
@@ -25,35 +25,30 @@ export function HireTalentForm({
     setSubmitting(true);
     setError('');
 
-    try {
-      const supabase = createClient();
-      const { error: insertErr } = await supabase.from('hire_requests').insert({
-        professional_id: professionalId,
-        client_name: clientName.trim(),
-        organization_name: organization.trim() || null,
-        client_email: clientEmail.trim(),
-        client_phone: clientPhone.trim() || null,
-        project_type: projectType,
-        project_details: projectDetails.trim(),
-        status: 'pending',
-      });
+    const res = await submitHireRequestAction({
+      professional_id: professionalId,
+      professional_name: professionalName,
+      client_name: clientName,
+      organization_name: organization || null,
+      client_email: clientEmail,
+      client_phone: clientPhone || null,
+      project_type: projectType,
+      project_details: projectDetails,
+    });
 
-      if (insertErr) throw insertErr;
-      setSubmitted(true);
-    } catch (err: unknown) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to send inquiry right now. Please try again.'
-      );
-    } finally {
-      setSubmitting(false);
+    setSubmitting(false);
+
+    if (res?.error) {
+      setError(res.error);
+      return;
     }
+
+    setSubmitted(true);
   }
 
   if (submitted) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-emerald-50/80 p-6 text-emerald-950">
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-950">
         <p className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase text-emerald-900">
           Hire Inquiry Sent ✓
         </p>
@@ -74,6 +69,9 @@ export function HireTalentForm({
     );
   }
 
+  const inputCls =
+    'mt-1 w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-base text-white placeholder:text-amber-100/40 focus:border-amber-400 focus:outline-none sm:text-sm';
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -92,7 +90,7 @@ export function HireTalentForm({
       </div>
 
       {error && (
-        <p className="rounded-lg bg-red-500/20 px-3 py-2 text-xs text-red-200">
+        <p className="rounded-lg bg-red-500/20 px-3 py-2 text-xs text-red-200 ring-1 ring-red-400/30">
           {error}
         </p>
       )}
@@ -107,7 +105,7 @@ export function HireTalentForm({
           value={clientName}
           onChange={(e) => setClientName(e.target.value)}
           placeholder="Full name"
-          className="mt-1 w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-amber-100/40 focus:border-amber-400 focus:outline-none"
+          className={inputCls}
         />
       </div>
 
@@ -120,7 +118,7 @@ export function HireTalentForm({
           value={organization}
           onChange={(e) => setOrganization(e.target.value)}
           placeholder="Optional organization name"
-          className="mt-1 w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-amber-100/40 focus:border-amber-400 focus:outline-none"
+          className={inputCls}
         />
       </div>
 
@@ -135,7 +133,7 @@ export function HireTalentForm({
             value={clientEmail}
             onChange={(e) => setClientEmail(e.target.value)}
             placeholder="you@example.com"
-            className="mt-1 w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-amber-100/40 focus:border-amber-400 focus:outline-none"
+            className={inputCls}
           />
         </div>
         <div>
@@ -147,7 +145,7 @@ export function HireTalentForm({
             value={clientPhone}
             onChange={(e) => setClientPhone(e.target.value)}
             placeholder="+975 ..."
-            className="mt-1 w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-amber-100/40 focus:border-amber-400 focus:outline-none"
+            className={inputCls}
           />
         </div>
       </div>
@@ -159,7 +157,7 @@ export function HireTalentForm({
         <select
           value={projectType}
           onChange={(e) => setProjectType(e.target.value)}
-          className="mt-1 w-full rounded-lg border border-white/15 bg-[#3A241A] px-3 py-2 text-sm text-white focus:border-amber-400 focus:outline-none"
+          className="mt-1 w-full rounded-lg border border-white/15 bg-[#3A241A] px-3 py-2 text-base text-white focus:border-amber-400 focus:outline-none sm:text-sm"
         >
           <option value="Feature Film / Series">Feature Film / Series</option>
           <option value="Commercial / Advertisement">Commercial / Advertisement</option>
@@ -178,7 +176,7 @@ export function HireTalentForm({
           value={projectDetails}
           onChange={(e) => setProjectDetails(e.target.value)}
           placeholder="Describe your shoot dates, location, and role requirements..."
-          className="mt-1 w-full rounded-lg border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder:text-amber-100/40 focus:border-amber-400 focus:outline-none"
+          className={inputCls}
         />
       </div>
 
