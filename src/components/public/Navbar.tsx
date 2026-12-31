@@ -137,39 +137,62 @@ export function Navbar() {
     setOpenAccordion((prev) => (prev === label ? null : label));
   };
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-200/90 bg-white/95 shadow-2xs backdrop-blur-md">
-      {/* Bhutanese Saffron-Gold-to-Crimson Top Accent Bar */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#B45309] via-[#F59E0B] to-[#991B1B]" />
-
-      {/* Top Secretariat Contact Bar */}
-      <div className="bg-[#2C1A12] px-4 py-1.5 text-[11px] font-medium tracking-wide text-amber-100/90 sm:px-6 lg:px-8">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-center sm:justify-between">
-          <p className="hidden text-[11px] font-semibold uppercase tracking-wider text-amber-300/90 lg:block">
-            Apex Civil Society Organization for Bhutanese Cinema &bull; Est. 1989
-          </p>
-
-          <div className="flex items-center gap-x-4">
-            <a
-              href="tel:+97502333779"
-              className="inline-flex items-center gap-1.5 transition hover:text-amber-300"
-            >
-              <span>Tel: +975 02 333779</span>
-            </a>
-
-            <span className="hidden text-amber-500/40 sm:inline">|</span>
-
-            <a
-              href="mailto:filmassociationofbhutan2020@gmail.com"
-              className="hidden items-center gap-1.5 transition hover:text-amber-300 sm:inline-flex"
-            >
-              <span>filmassociationofbhutan2020@gmail.com</span>
-            </a>
+    <>
+      {/* Top Accent & Contact Bar (scrolls away on mobile, stays in sticky header on desktop) */}
+      <div className="bg-white lg:hidden">
+        <div className="h-1 w-full bg-gradient-to-r from-[#B45309] via-[#F59E0B] to-[#991B1B]" />
+        <div className="bg-[#2C1A12] px-4 py-1.5 text-[11px] font-medium tracking-wide text-amber-100/90 sm:px-6">
+          <div className="mx-auto flex max-w-[1440px] items-center justify-center sm:justify-between">
+            <div className="flex items-center gap-x-4">
+              <a
+                href="tel:+97502333779"
+                className="inline-flex items-center gap-1.5 transition hover:text-amber-300"
+              >
+                <span>Tel: +975 02 333779</span>
+              </a>
+              <span className="hidden text-amber-500/40 sm:inline">|</span>
+              <a
+                href="mailto:filmassociationofbhutan2020@gmail.com"
+                className="hidden items-center gap-1.5 transition hover:text-amber-300 sm:inline-flex"
+              >
+                <span>filmassociationofbhutan2020@gmail.com</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Main Header Row */}
-      <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+      <header className="sticky top-0 z-50 border-b border-zinc-200/90 bg-white/95 shadow-2xs backdrop-blur-md">
+        {/* Desktop-only Accent & Contact Bar */}
+        <div className="hidden lg:block">
+          <div className="h-1 w-full bg-gradient-to-r from-[#B45309] via-[#F59E0B] to-[#991B1B]" />
+          <div className="bg-[#2C1A12] px-8 py-1.5 text-[11px] font-medium tracking-wide text-amber-100/90">
+            <div className="mx-auto flex max-w-[1440px] items-center justify-between">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">
+                Apex Civil Society Organization for Bhutanese Cinema &bull; Est. 1989
+              </p>
+              <div className="flex items-center gap-x-4">
+                <a
+                  href="tel:+97502333779"
+                  className="inline-flex items-center gap-1.5 transition hover:text-amber-300"
+                >
+                  <span>Tel: +975 02 333779</span>
+                </a>
+                <span className="text-amber-500/40">|</span>
+                <a
+                  href="mailto:filmassociationofbhutan2020@gmail.com"
+                  className="inline-flex items-center gap-1.5 transition hover:text-amber-300"
+                >
+                  <span>filmassociationofbhutan2020@gmail.com</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Main Header Row (Always sticky on both mobile & desktop) */}
+        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
+
         {/* Bilingual Brand Identity */}
         <Link href="/" className="group flex min-w-0 items-center gap-2.5 sm:gap-3">
           <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-amber-700/35 bg-white p-0.5 shadow-xs transition-transform duration-200 group-hover:scale-105 sm:h-12 sm:w-12">
@@ -308,10 +331,112 @@ export function Navbar() {
           )}
         </button>
       </div>
-      {/* 1-Tap Mobile Quick-Access Bar (Visible on Mobile & Tablet < 1024px) */}
+        {/* Mobile Navigation Drawer */}
+        {mobileOpen && (
+          <div className="max-h-[calc(100dvh-64px)] overflow-y-auto border-t border-zinc-200 bg-white px-4 pb-6 pt-3 shadow-xl lg:hidden">
+            <nav aria-label="Mobile Navigation" className="space-y-2">
+              {MAIN_NAV.map((group) => {
+                const isGroupActive = activeGroupLabel === group.label;
+
+                return group.children ? (
+                  <div
+                    key={group.label}
+                    className="overflow-hidden rounded-xl border border-zinc-200/80 bg-[#FAF8F5]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleAccordion(group.label)}
+                      aria-expanded={openAccordion === group.label}
+                      className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-bold transition ${
+                        isGroupActive ? 'text-[#B45309]' : 'text-[#2C1A12]'
+                      }`}
+                    >
+                      <span>{group.label}</span>
+                      <svg
+                        className={`h-4 w-4 text-zinc-500 transition-transform duration-150 ${
+                          openAccordion === group.label ? 'rotate-180' : ''
+                        }`}
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                        strokeWidth={2.2}
+                      >
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </button>
+
+                    {openAccordion === group.label && (
+                      <div className="space-y-1 border-t border-zinc-200/70 bg-white p-2">
+                        {group.children.map((sub) => {
+                          const active = pathname === sub.href;
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => setMobileOpen(false)}
+                              className={`block rounded-lg px-3 py-2 transition ${
+                                active
+                                  ? 'bg-amber-50 text-[#B45309]'
+                                  : 'text-zinc-700 hover:bg-[#FAF8F5]'
+                              }`}
+                            >
+                              <p className="text-xs font-bold">{sub.label}</p>
+                              <p className="text-[11px] text-zinc-500">{sub.desc}</p>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <Link
+                    key={group.label}
+                    href={group.href!}
+                    onClick={() => setMobileOpen(false)}
+                    className={`block rounded-xl border px-3.5 py-2.5 text-sm font-bold ${
+                      pathname === group.href
+                        ? 'border-amber-300 bg-amber-50 text-[#B45309]'
+                        : 'border-zinc-200/80 bg-[#FAF8F5] text-[#2C1A12]'
+                    }`}
+                  >
+                    {group.label}
+                  </Link>
+                );
+              })}
+
+              <div className="space-y-2.5 pt-2">
+                <Link
+                  href="/professionals"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2C1A12] px-4 py-3 text-center text-sm font-bold text-amber-300 shadow-xs hover:bg-[#B45309] hover:text-white"
+                >
+                  <span>Hire Film Professionals &rarr;</span>
+                </Link>
+
+                <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
+                  <a
+                    href="tel:+97502333779"
+                    className="flex items-center justify-center rounded-xl border border-zinc-200 bg-[#FAF8F5] py-2.5 text-[#2C1A12]"
+                  >
+                    Call Secretariat
+                  </a>
+                  <a
+                    href="mailto:filmassociationofbhutan2020@gmail.com"
+                    className="flex items-center justify-center rounded-xl border border-zinc-200 bg-[#FAF8F5] py-2.5 text-[#2C1A12]"
+                  >
+                    Email Secretariat
+                  </a>
+                </div>
+              </div>
+            </nav>
+          </div>
+        )}
+      </header>
+
+      {/* 1-Tap Mobile Quick-Access Bar (Scrolls away naturally on mobile) */}
       <nav
         aria-label="Mobile Quick Access"
-        className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto border-t border-zinc-100 bg-[#FAF8F5] px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
+        className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto border-b border-zinc-200/80 bg-[#FAF8F5] px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
       >
         {MOBILE_QUICK_LINKS.map((item) => {
           const active =
@@ -331,107 +456,6 @@ export function Navbar() {
           );
         })}
       </nav>
-
-      {/* Mobile Navigation Drawer */}
-      {mobileOpen && (
-        <div className="max-h-[calc(100vh-125px)] overflow-y-auto border-t border-zinc-200 bg-white px-4 pb-6 pt-3 shadow-xl lg:hidden">
-          <nav aria-label="Mobile Navigation" className="space-y-2">
-            {MAIN_NAV.map((group) => {
-              const isGroupActive = activeGroupLabel === group.label;
-
-              return group.children ? (
-                <div
-                  key={group.label}
-                  className="overflow-hidden rounded-xl border border-zinc-200/80 bg-[#FAF8F5]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleAccordion(group.label)}
-                    aria-expanded={openAccordion === group.label}
-                    className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-bold transition ${
-                      isGroupActive ? 'text-[#B45309]' : 'text-[#2C1A12]'
-                    }`}
-                  >
-                    <span>{group.label}</span>
-                    <svg
-                      className={`h-4 w-4 text-zinc-500 transition-transform duration-150 ${
-                        openAccordion === group.label ? 'rotate-180' : ''
-                      }`}
-                      fill="none"
-                      viewBox="0 0 24 24"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-
-                  {openAccordion === group.label && (
-                    <div className="space-y-1 border-t border-zinc-200/70 bg-white p-2">
-                      {group.children.map((sub) => {
-                        const active = pathname === sub.href;
-                        return (
-                          <Link
-                            key={sub.href}
-                            href={sub.href}
-                            onClick={() => setMobileOpen(false)}
-                            className={`block rounded-lg px-3 py-2 transition ${
-                              active
-                                ? 'bg-amber-50 text-[#B45309]'
-                                : 'text-zinc-700 hover:bg-[#FAF8F5]'
-                            }`}
-                          >
-                            <p className="text-xs font-bold">{sub.label}</p>
-                            <p className="text-[11px] text-zinc-500">{sub.desc}</p>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <Link
-                  key={group.label}
-                  href={group.href!}
-                  onClick={() => setMobileOpen(false)}
-                  className={`block rounded-xl border px-3.5 py-2.5 text-sm font-bold ${
-                    pathname === group.href
-                      ? 'border-amber-300 bg-amber-50 text-[#B45309]'
-                      : 'border-zinc-200/80 bg-[#FAF8F5] text-[#2C1A12]'
-                  }`}
-                >
-                  {group.label}
-                </Link>
-              );
-            })}
-
-            <div className="space-y-2.5 pt-2">
-              <Link
-                href="/professionals"
-                onClick={() => setMobileOpen(false)}
-                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2C1A12] px-4 py-3 text-center text-sm font-bold text-amber-300 shadow-xs hover:bg-[#B45309] hover:text-white"
-              >
-                <span>Hire Film Professionals &rarr;</span>
-              </Link>
-
-              <div className="grid grid-cols-2 gap-2 text-xs font-semibold">
-                <a
-                  href="tel:+97502333779"
-                  className="flex items-center justify-center rounded-xl border border-zinc-200 bg-[#FAF8F5] py-2.5 text-[#2C1A12]"
-                >
-                  Call Secretariat
-                </a>
-                <a
-                  href="mailto:filmassociationofbhutan2020@gmail.com"
-                  className="flex items-center justify-center rounded-xl border border-zinc-200 bg-[#FAF8F5] py-2.5 text-[#2C1A12]"
-                >
-                  Email Secretariat
-                </a>
-              </div>
-            </div>
-          </nav>
-        </div>
-      )}
-    </header>
+    </>
   );
 }
