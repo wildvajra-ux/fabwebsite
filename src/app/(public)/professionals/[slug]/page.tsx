@@ -85,11 +85,40 @@ export default async function ProfessionalDetailPage({
     )
     .eq('professional_id', pro.id);
 
-  const filmography = (filmographyData || []).sort((a: any, b: any) => {
+  const groupedMap = (filmographyData || []).reduce(
+    (acc: Record<string, any>, item: any) => {
+      const film = item.films;
+      if (!film?.id) return acc;
+
+      const roleParts = [item.credit_role, item.character_name]
+        .filter(Boolean)
+        .filter(
+          (val, idx, arr) =>
+            arr.findIndex((v) => String(v).toLowerCase() === String(val).toLowerCase()) === idx
+        );
+      const roleLabel = roleParts.join(' • ');
+
+      if (!acc[film.id]) {
+        acc[film.id] = {
+          id: film.id,
+          films: film,
+          roles: roleLabel ? [roleLabel] : [],
+        };
+      } else if (roleLabel && !acc[film.id].roles.includes(roleLabel)) {
+        acc[film.id].roles.push(roleLabel);
+      }
+
+      return acc;
+    },
+    {}
+  );
+
+  const filmography = Object.values(groupedMap).sort((a: any, b: any) => {
     const yearA = a.films?.release_year || 0;
     const yearB = b.films?.release_year || 0;
     return yearB - yearA;
   });
+
 
   const personJsonLd = {
     '@context': 'https://schema.org',
@@ -166,9 +195,13 @@ export default async function ProfessionalDetailPage({
             <div className="flex flex-wrap justify-center gap-3 text-xs text-zinc-600 sm:justify-start">
               {pro.professional_experience && (
                 <span className="rounded-lg bg-[#F3F4F7] px-3 py-1.5 font-semibold text-zinc-800">
-                  Experience: {pro.professional_experience} Years
+                  Experience:{' '}
+                  {/year/i.test(String(pro.professional_experience))
+                    ? pro.professional_experience
+                    : `${pro.professional_experience} Years`}
                 </span>
               )}
+
               {pro.education_level && (
                 <span className="rounded-lg bg-[#F3F4F7] px-3 py-1.5 font-semibold text-zinc-800">
                   Education: {pro.education_level}
@@ -288,9 +321,8 @@ export default async function ProfessionalDetailPage({
                     <h3 className="line-clamp-1 font-[family-name:var(--font-oswald)] text-base font-bold uppercase text-zinc-900 group-hover:text-[#B45309]">
                       {film.title}
                     </h3>
-                    <p className="mt-1 truncate text-xs font-semibold text-[#B45309]">
-                      {item.credit_role}
-                      {item.character_name ? ` • ${item.character_name}` : ''}
+                    <p className="mt-1 line-clamp-2 text-xs font-semibold text-[#B45309]">
+                      {item.roles.join(', ')}
                     </p>
                   </div>
                 </Link>
