@@ -39,13 +39,13 @@ export function HireTalentModal({
       {open && (
         <div
           onClick={() => setOpen(false)}
-          className="fixed inset-0 z-[100] flex items-end justify-center bg-black/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-3 backdrop-blur-xs sm:p-4"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-2xl bg-[#2C1A12] shadow-2xl sm:rounded-2xl"
+            className="relative max-h-[88dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-2xl bg-[#2C1A12] shadow-2xl"
           >
-            {/* Sticky Top Bar so Close button is always reachable on mobile */}
+            {/* Sticky Top Bar so Close button is always reachable */}
             <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#2C1A12]/95 px-5 py-3 backdrop-blur-xs">
               <span className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
                 Official FAB Booking Desk
