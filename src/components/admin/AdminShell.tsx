@@ -8,7 +8,6 @@ import { createClient } from '@/lib/supabase/client';
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard Overview' },
   { href: '/admin/members', label: 'Members Directory (250+)' },
-  { href: '/admin/professionals', label: 'Featured Professionals' },
   { href: '/admin/members/new', label: '+ Register Member' },
   { href: '/admin/films', label: 'BMDB Films (1989+)' },
   { href: '/admin/theatres', label: 'Theatres & Screenings' },
