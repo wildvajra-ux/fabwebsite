@@ -95,9 +95,9 @@ export default async function RegisteredMemberDirectoryPage({
       'id, fab_member_id, full_name, stage_name, gender, permanent_dzongkhag, member_group, professional_category, status',
       { count: 'exact' }
     )
+    .order('status', { ascending: true })
     .order('fab_member_id', { ascending: true })
     .range(from, to);
-
   if (cidQuery) {
     query = query.eq('cid_number', cidQuery);
   }
