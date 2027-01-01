@@ -9,18 +9,17 @@ import {
   getBhutanLocationsAction,
 } from '@/app/(public)/membership/actions';
 
-const CRAFT_CATEGORIES = [
-  'Actor / Actress',
-  'Director',
-  'Producer',
-  'Cinematographer (DOP)',
-  'Film Editor',
-  'Scriptwriter',
-  'Sound Engineer / Music Composer',
-  'Makeup & Costume Artist',
-  'Production House / Studio',
-  'Student / Emerging Filmmaker',
-];
+interface CategoryOption {
+  id: string;
+  name: string;
+}
+
+interface CraftTierOption {
+  id: string;
+  category_id: string | null;
+  designation: string;
+  sort_order: number;
+}
 
 interface LocationRow {
   dzongkhag: string;
@@ -94,9 +93,11 @@ export function MemberApplicationForm({
 
   // Col 3: BMDB Profile, Socials & Photo
   const [isFilmPro, setIsFilmPro] = useState(initialData?.is_film_professional ?? true);
-  const [category, setCategory] = useState(
-    initialData?.professional_category || CRAFT_CATEGORIES[0]
-  );
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [craftTiers, setCraftTiers] = useState<CraftTierOption[]>([]);
+  const [broadCategoryId, setBroadCategoryId] = useState<string>('');
+  const [category, setCategory] = useState(initialData?.professional_category || '');
+
   const [education, setEducation] = useState(initialData?.education_level || '');
   const [experience, setExperience] = useState(initialData?.professional_experience || '');
   const [bioSummary, setBioSummary] = useState(initialData?.bio_summary || '');
@@ -128,12 +129,52 @@ export function MemberApplicationForm({
         if (data) setCollectFees(Boolean(data.bool_value));
       });
 
+    Promise.all([
+      supabase.from('member_categories').select('id, name').order('name'),
+      supabase
+        .from('membership_fee_tiers')
+        .select('id, category_id, designation, sort_order')
+        .order('sort_order'),
+    ]).then(([catRes, tierRes]) => {
+      const cats = (catRes.data as CategoryOption[]) || [];
+      const tiers = (tierRes.data as CraftTierOption[]) || [];
+      setCategories(cats);
+      setCraftTiers(tiers);
+
+      if (tiers.length > 0) {
+        const existingTier = initialData?.professional_category
+          ? tiers.find((t) => t.designation === initialData.professional_category)
+          : null;
+
+        if (existingTier && existingTier.category_id) {
+          setBroadCategoryId(existingTier.category_id);
+          setCategory(existingTier.designation);
+        } else if (cats.length > 0) {
+          const defaultCat = cats[0];
+          setBroadCategoryId(defaultCat.id);
+          const firstCraft = tiers.find((t) => t.category_id === defaultCat.id);
+          if (!initialData?.professional_category && firstCraft) {
+            setCategory(firstCraft.designation);
+          }
+        }
+      }
+    });
+
     if (initialLocations.length === 0) {
       getBhutanLocationsAction().then((rows) => {
         if (rows.length > 0) setLocations(rows);
       });
     }
-  }, [initialLocations.length]);
+  }, [initialLocations.length, initialData?.professional_category]);
+
+  const filteredCrafts = useMemo(
+    () =>
+      broadCategoryId
+        ? craftTiers.filter((t) => t.category_id === broadCategoryId)
+        : craftTiers,
+    [craftTiers, broadCategoryId]
+  );
+
 
   const dzongkhags = useMemo(
     () => Array.from(new Set(locations.map((l) => l.dzongkhag))).sort(),
@@ -651,6 +692,30 @@ export function MemberApplicationForm({
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] font-bold text-zinc-700">
+                  Broad Category <span className="text-red-600">*</span>
+                </label>
+                <select
+                  value={broadCategoryId}
+                  onChange={(e) => {
+                    const nextCatId = e.target.value;
+                    setBroadCategoryId(nextCatId);
+                    const nextCrafts = craftTiers.filter((t) => t.category_id === nextCatId);
+                    if (nextCrafts.length > 0) {
+                      setCategory(nextCrafts[0].designation);
+                    }
+                  }}
+                  className={inputNormal}
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-700">
                   Primary Craft <span className="text-red-600">*</span>
                 </label>
                 <select
@@ -658,14 +723,20 @@ export function MemberApplicationForm({
                   onChange={(e) => setCategory(e.target.value)}
                   className={inputNormal}
                 >
-                  {CRAFT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
+                  {category &&
+                    !filteredCrafts.some((c) => c.designation === category) && (
+                      <option value={category}>{category}</option>
+                    )}
+                  {filteredCrafts.map((c) => (
+                    <option key={c.id} value={c.designation}>
+                      {c.designation}
                     </option>
                   ))}
                 </select>
               </div>
+            </div>
 
+            <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-[11px] font-bold text-zinc-700">
                   Experience
@@ -678,20 +749,21 @@ export function MemberApplicationForm({
                   className={inputNormal}
                 />
               </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-700">
+                  Education Level
+                </label>
+                <input
+                  type="text"
+                  value={education}
+                  onChange={(e) => setEducation(e.target.value)}
+                  placeholder="e.g., BA / Diploma"
+                  className={inputNormal}
+                />
+              </div>
             </div>
 
-            <div>
-              <label className="block text-[11px] font-bold text-zinc-700">
-                Education Level
-              </label>
-              <input
-                type="text"
-                value={education}
-                onChange={(e) => setEducation(e.target.value)}
-                placeholder="e.g., BA / Diploma"
-                className={inputNormal}
-              />
-            </div>
 
             <div>
               <label className="block text-[11px] font-bold text-zinc-700">

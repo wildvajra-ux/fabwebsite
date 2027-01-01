@@ -482,6 +482,24 @@ export function MemberRegistrationForm({
 
           <div className="grid grid-cols-2 gap-2.5 p-4">
             <div>
+              <label className={labelCls}>Broad Category *</label>
+              <select
+                value={categoryId}
+                onChange={(e) => {
+                  setCategoryId(e.target.value);
+                  setTierId('');
+                }}
+                className={inputCls}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
               <label className={labelCls}>Primary Craft *</label>
               <select
                 value={activeTier?.id || ''}
@@ -529,34 +547,6 @@ export function MemberRegistrationForm({
               />
             </div>
 
-            <div className="col-span-2">
-              <label className={labelCls}>Short Bio & Filmography</label>
-              <textarea
-                rows={2}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                className={inputCls}
-              />
-            </div>
-
-            <div>
-              <label className={labelCls}>Broad Category</label>
-              <select
-                value={categoryId}
-                onChange={(e) => {
-                  setCategoryId(e.target.value);
-                  setTierId('');
-                }}
-                className={inputCls}
-              >
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
             <div className="min-w-0">
               <label className={labelCls}>Payment / Txn ID</label>
               <div className="grid grid-cols-2 gap-1.5">
@@ -580,7 +570,15 @@ export function MemberRegistrationForm({
               </div>
             </div>
 
-
+            <div className="col-span-2">
+              <label className={labelCls}>Short Bio & Filmography</label>
+              <textarea
+                rows={2}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                className={inputCls}
+              />
+            </div>
             <div className="col-span-2 pt-0.5">
               <FileUploadField
                 label="Profile / Passport Photo"
