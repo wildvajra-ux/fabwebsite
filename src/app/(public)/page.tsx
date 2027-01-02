@@ -8,65 +8,71 @@ import HeroBoxOfficeSection, {
 } from '@/components/HeroBoxOfficeSection';
 
 import { ScrollReveal } from '@/components/public/ScrollReveal';
+import { TrailerModalButton } from '@/components/public/TrailerModalButton';
 
 export const revalidate = 60;
 
 export default async function HomePage() {
   const supabase = await createServerSupabase();
 
- const [heroRes, newsRes, filmsRes, prosRes, theatresRes, pinnedSlotsRes] = await Promise.all([
-    supabase
-      .from('hero_showcase_cards')
-      .select('*')
-      .eq('is_active', true)
-      .order('display_order', { ascending: true })
-      .limit(4),
-    supabase
-      .from('news_notices')
-      .select('*')
-      .eq('is_published', true)
-      .order('is_featured', { ascending: false })
-      .order('published_at', { ascending: false })
-      .limit(5),
-    supabase
-      .from('films')
-      .select('id, slug, title, release_year, genres, language, poster_url, is_featured')
-      .not('poster_url', 'is', null)
-      .neq('poster_url', '')
-      .order('is_featured', { ascending: false })
-      .order('release_year', { ascending: false })
-      .limit(4),
-    supabase
-      .from('film_professionals')
-      .select('id, slug, display_name, professional_category, profile_pic_url, is_featured')
-      .eq('is_published', true)
-      .not('profile_pic_url', 'is', null)
-      .neq('profile_pic_url', '')
-      .order('is_featured', { ascending: false })
-      .order('display_name', { ascending: true })
-      .limit(6),
-    supabase
-      .from('theatres')
-      .select(
-        `
+  const [heroRes, newsRes, filmsRes, prosRes, theatresRes, pinnedSlotsRes] =
+    await Promise.all([
+      supabase
+        .from('hero_showcase_cards')
+        .select('*')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true })
+        .limit(4),
+      supabase
+        .from('news_notices')
+        .select('*')
+        .eq('is_published', true)
+        .order('is_featured', { ascending: false })
+        .order('published_at', { ascending: false })
+        .limit(5),
+      supabase
+        .from('films')
+        .select(
+          'id, slug, title, release_year, genres, language, poster_url, youtube_trailer_url, is_featured'
+        )
+        .not('poster_url', 'is', null)
+        .neq('poster_url', '')
+        .order('is_featured', { ascending: false })
+        .order('release_year', { ascending: false })
+        .limit(6),
+      supabase
+        .from('film_professionals')
+        .select(
+          'id, slug, display_name, professional_category, profile_pic_url, is_featured'
+        )
+        .eq('is_published', true)
+        .not('profile_pic_url', 'is', null)
+        .neq('profile_pic_url', '')
+        .order('is_featured', { ascending: false })
+        .order('display_name', { ascending: true })
+        .limit(6),
+      supabase
+        .from('theatres')
+        .select(
+          `
         id, name, region_type, dzongkhag, location_name, abroad_country, city_town, address, is_active,
         theatre_screenings (
           id, theatre_id, film_id, status, screening_dates, showtimes,
-          films ( id, slug, title, poster_url )
+          films ( id, slug, title, poster_url, youtube_trailer_url )
         )
       `
-      )
-      .eq('is_active', true),
-    supabase
-      .from('box_office_featured_slots')
-      .select(
-        `
+        )
+        .eq('is_active', true),
+      supabase
+        .from('box_office_featured_slots')
+        .select(
+          `
         slot_key, slot_label, theatre_id, film_id, custom_dates, custom_showtimes,
         theatres ( id, name, region_type, dzongkhag, location_name, abroad_country, city_town, address ),
-        films ( id, slug, title, poster_url )
+        films ( id, slug, title, poster_url, youtube_trailer_url )
       `
-      ),
-  ]);
+        ),
+    ]);
 
   const heroSlides: HeroSlide[] = (heroRes.data || []).map((item: any) => ({
     id: item.id,
@@ -84,11 +90,30 @@ export default async function HomePage() {
   const films = filmsRes.data || [];
   const professionals = prosRes.data || [];
 
+  const orgJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Organization',
+    name: 'Film Association of Bhutan',
+    alternateName: 'འབྲུག་གློག་བརྙན་ཚོགས་པ།',
+    foundingDate: '1989',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Thimphu',
+      addressCountry: 'BT',
+    },
+    telephone: '+975-02-333779',
+    email: 'filmassociationofbhutan2020@gmail.com',
+  };
+
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+      />
+
       {/* 1. Ken Burns Hero Showcase */}
       <KenBurnsHero slides={heroSlides} />
-
    {/* 2. At a Glance: Now Showing & Releases */}
    <ScrollReveal>
      <HeroBoxOfficeSection
@@ -296,46 +321,60 @@ export default async function HomePage() {
               Films added in <strong className="text-zinc-700">BMDB Films (1989+)</strong> inside the Admin Portal will appear here automatically.
             </div>
           ) : (
-            <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4 sm:gap-6">
+            <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6 sm:gap-5">
               {films.map((film: any) => (
-                <Link
+                <div
                   key={film.id}
-                  href={`/films/${film.slug}`}
-                  className="fab-card-hover group overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs hover:border-[#B45309]/60"
+                  className="fab-card-hover group flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs hover:border-[#B45309]/60"
                 >
-                  <div className="relative aspect-[2/3] w-full bg-[#2C1A12]">
-                    {film.poster_url ? (
-                      <Image
-                        src={film.poster_url}
-                        alt={`${film.title} (${film.release_year}) Poster`}
-                        fill
-                        sizes="(max-width: 640px) 50vw, 25vw"
-                        className="object-cover transition duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center p-4 text-center font-[family-name:var(--font-oswald)] text-sm uppercase text-amber-200/70">
-                        {film.title}
-                      </div>
-                    )}
-                    <span className="absolute right-2 top-2 rounded-md bg-[#2C1A12]/90 px-2 py-0.5 text-xs font-bold text-amber-300">
-                      {film.release_year}
-                    </span>
+                  <div>
+                    <Link
+                      href={`/films/${film.slug}`}
+                      className="relative block aspect-[2/3] w-full overflow-hidden bg-[#2C1A12]"
+                    >
+                      {film.poster_url ? (
+                        <Image
+                          src={film.poster_url}
+                          alt={`${film.title} (${film.release_year}) Poster`}
+                          fill
+                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 17vw"
+                          className="object-cover transition duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center p-4 text-center font-[family-name:var(--font-oswald)] text-sm uppercase text-amber-200/70">
+                          {film.title}
+                        </div>
+                      )}
+                      <span className="absolute right-2 top-2 rounded-md bg-[#2C1A12]/90 px-2 py-0.5 text-xs font-bold text-amber-300">
+                        {film.release_year}
+                      </span>
+                    </Link>
+
+                    <div className="p-3">
+                      <h3 className="line-clamp-1 font-[family-name:var(--font-oswald)] text-base font-bold uppercase text-zinc-900 group-hover:text-[#B45309]">
+                        <Link href={`/films/${film.slug}`}>{film.title}</Link>
+                      </h3>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-zinc-500">
+                        {Array.isArray(film.genres) && film.genres.length > 0
+                          ? film.genres.join(' • ')
+                          : film.language || 'Dzongkha'}
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="p-3.5">
-                    <h3 className="line-clamp-1 font-[family-name:var(--font-oswald)] text-base font-bold uppercase text-zinc-900 group-hover:text-[#B45309]">
-                      {film.title}
-                    </h3>
-                    <p className="mt-1 line-clamp-1 text-xs text-zinc-500">
-                      {Array.isArray(film.genres) && film.genres.length > 0
-                        ? film.genres.join(' • ')
-                        : film.language || 'Dzongkha'}
-                    </p>
-                  </div>
-                </Link>
+                  {film.youtube_trailer_url && (
+                    <div className="px-3 pb-3">
+                      <TrailerModalButton
+                        youtubeUrl={film.youtube_trailer_url}
+                        title={film.title}
+                      />
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}
+
         </section>
       </ScrollReveal>
 

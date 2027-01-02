@@ -498,12 +498,39 @@ export function BhutanTheatresClient({
         )}
       </div>
 
+      {/* Mobile & Desktop Quick-Tap Pills for Active Dzongkhags */}
+      {viewMode === 'bhutan' && Object.keys(countByDzongkhag).length > 0 && (
+        <div className="-mt-4 flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+            Active Halls:
+          </span>
+          {Object.keys(countByDzongkhag)
+            .sort()
+            .map((dz) => {
+              const active = selectedDzongkhag === dz;
+              return (
+                <button
+                  key={dz}
+                  type="button"
+                  onClick={() => setSelectedDzongkhag(dz)}
+                  className={`rounded-full px-3 py-1 text-xs font-bold transition ${
+                    active
+                      ? 'bg-[#D97706] text-white shadow-2xs'
+                      : 'border border-zinc-200 bg-white text-[#2C1A12] hover:border-[#B45309] hover:text-[#B45309]'
+                  }`}
+                >
+                  {dz} ({countByDzongkhag[dz]})
+                </button>
+              );
+            })}
+        </div>
+      )}
+
       {viewMode === 'bhutan' ? (
         <div className="grid min-w-0 items-start gap-5 lg:grid-cols-12 lg:gap-6">
-          {/* Interactive Bhutan Dzongkhag SVG Map */}
-          <div className="min-w-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-xs sm:p-5 lg:sticky lg:top-24 lg:col-span-6">
-
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          {/* Interactive Bhutan Dzongkhag SVG Map (Second on mobile, Left on desktop) */}
+          <div className="order-2 min-w-0 overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-xs sm:p-5 lg:sticky lg:top-24 lg:order-1 lg:col-span-6">
+         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="font-[family-name:var(--font-oswald)] text-lg font-bold uppercase text-[#2C1A12]">
                   Click a Dzongkhag on the Map
@@ -590,8 +617,9 @@ export function BhutanTheatresClient({
             </div>
           </div>
 
-          {/* Selected Dzongkhag Theatres & Screenings Panel */}
-          <div className="flex min-w-0 flex-col space-y-3 lg:col-span-6">
+          {/* Selected Dzongkhag Theatres & Screenings Panel (First on mobile, Right on desktop) */}
+          <div className="order-1 flex min-w-0 flex-col space-y-3 lg:order-2 lg:col-span-6">
+
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-[family-name:var(--font-oswald)] text-xl font-bold uppercase text-[#2C1A12] sm:text-2xl">
                 {selectedDzongkhag} Dzongkhag

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
+import { TrailerModalButton } from '@/components/public/TrailerModalButton';
 
 type SlotKey =
   | 'thimphu'
@@ -13,7 +14,9 @@ export interface BoxOfficeFilmRef {
   slug: string | null;
   title: string;
   poster_url: string | null;
+  youtube_trailer_url?: string | null;
 }
+
 
 export interface BoxOfficeScreeningRef {
   id: string;
@@ -103,6 +106,7 @@ export default function HeroBoxOfficeSection({
             ? matchingScr.showtimes.join(' • ')
             : 'Check Full Schedule'),
         posterUrl: f?.poster_url || null,
+        trailerUrl: f?.youtube_trailer_url || null,
         href:
           t?.id || pinned.theatre_id
             ? `/theatres?theatre=${encodeURIComponent(t?.id || pinned.theatre_id || '')}`
@@ -149,10 +153,10 @@ export default function HeroBoxOfficeSection({
               ? s.showtimes.join(' • ')
               : 'Check Full Schedule',
             posterUrl: s.films?.poster_url || null,
+            trailerUrl: s.films?.youtube_trailer_url || null,
             href: t.id ? `/theatres?theatre=${encodeURIComponent(t.id)}` : '/theatres',
           };
         }
-
       }
     }
 
@@ -165,8 +169,10 @@ export default function HeroBoxOfficeSection({
       subtitle: 'Schedule updating soon',
       showtimes: 'View All Theatres',
       posterUrl: null,
+      trailerUrl: null,
       href: '/theatres',
     };
+
   });
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-8 sm:py-8 lg:px-12">
@@ -201,39 +207,43 @@ export default function HeroBoxOfficeSection({
           </div>
         </div>
 
-        {/* 5 Fixed Category Cards Grid (Server-Rendered) */}
+        {/* 5 Fixed Category Cards Grid */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
           {fiveCards.map((card, idx) => (
-            <Link
+            <div
               key={card.key}
-              href={card.href}
               className={`group flex-col overflow-hidden rounded-2xl border border-zinc-200/90 bg-white shadow-2xs transition hover:-translate-y-0.5 hover:border-amber-300 hover:shadow-md ${
                 idx === 1 ? 'hidden lg:flex' : 'flex'
               }`}
             >
               {/* Category Header Strip */}
-              <div className="truncate border-b border-zinc-100 bg-[#2C1A12] px-2 py-1 text-center text-[9px] font-bold uppercase tracking-wider text-amber-300 sm:px-3 sm:py-1.5 sm:text-[10px]">
+              <Link
+                href={card.href}
+                className="block truncate border-b border-zinc-100 bg-[#2C1A12] px-2 py-1 text-center text-[9px] font-bold uppercase tracking-wider text-amber-300 sm:px-3 sm:py-1.5 sm:text-[10px]"
+              >
                 {card.categoryLabel}
-              </div>
+              </Link>
 
-              {/* Full-Bleed Rectangular Poster (AVIF/WebP Optimized) */}
+              {/* Full-Bleed Rectangular Poster + Bottom-Left Trailer Pill */}
               <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1e120d] sm:aspect-[3/4]">
-                {card.posterUrl ? (
-                  <Image
-                    src={card.posterUrl}
-                    alt={`${card.title} — ${card.theatreName}`}
-                    fill
-                    sizes="(max-width: 1024px) 50vw, 20vw"
-                    className="object-cover transition duration-300 group-hover:scale-105"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs font-bold uppercase tracking-wide text-amber-200/70">
-                    {card.title}
-                  </div>
-                )}
+                <Link href={card.href} className="block h-full w-full">
+                  {card.posterUrl ? (
+                    <Image
+                      src={card.posterUrl}
+                      alt={`${card.title} — ${card.theatreName}`}
+                      fill
+                      sizes="(max-width: 1024px) 50vw, 20vw"
+                      className="object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center p-3 text-center text-xs font-bold uppercase tracking-wide text-amber-200/70">
+                      {card.title}
+                    </div>
+                  )}
+                </Link>
 
                 {/* Top Theatre & Date Badges */}
-                <div className="absolute inset-x-1.5 top-1.5 flex items-center justify-end gap-1 sm:inset-x-2.5 sm:top-2.5 sm:justify-between sm:gap-1.5">
+                <div className="pointer-events-none absolute inset-x-1.5 top-1.5 flex items-center justify-end gap-1 sm:inset-x-2.5 sm:top-2.5 sm:justify-between sm:gap-1.5">
                   <span className="hidden min-w-0 truncate rounded bg-white/95 px-2 py-0.5 text-[10px] font-bold text-zinc-900 shadow-xs sm:inline-block">
                     {card.theatreName}
                   </span>
@@ -241,10 +251,24 @@ export default function HeroBoxOfficeSection({
                     {card.badgeRight}
                   </span>
                 </div>
+
+                {/* Instant Trailer Modal Pill (Zero Iframe Until Clicked) */}
+                {card.trailerUrl && (
+                  <div className="absolute bottom-2 left-2 z-10 sm:bottom-2.5 sm:left-2.5">
+                    <TrailerModalButton
+                      youtubeUrl={card.trailerUrl}
+                      title={card.title}
+                      variant="pill"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Compact Info Footer */}
-              <div className="bg-white px-2.5 py-2 sm:px-3 sm:py-2.5">
+              <Link
+                href={card.href}
+                className="block bg-white px-2.5 py-2 sm:px-3 sm:py-2.5"
+              >
                 <h3 className="truncate text-xs font-black tracking-tight text-zinc-900 group-hover:text-amber-800 sm:text-sm">
                   {card.title}
                 </h3>
@@ -254,8 +278,8 @@ export default function HeroBoxOfficeSection({
                     {card.showtimes}
                   </span>
                 </p>
-              </div>
-            </Link>
+              </Link>
+            </div>
           ))}
         </div>
       </div>
