@@ -16,6 +16,7 @@ export interface PublicMemberPayload {
   cid_number: string;
   date_of_birth: string | null;
   gender: string | null;
+  blood_group?: string | null;
   phone: string;
   email: string;
   permanent_dzongkhag: string | null;
@@ -29,6 +30,8 @@ export interface PublicMemberPayload {
   professional_experience: string | null;
   bio_summary: string | null;
   reported_films?: string | null;
+  company_name?: string | null;
+  bicma_license_no?: string | null;
   awards_won: string | null;
   website_url: string | null;
   social_links: Record<string, string>;
@@ -74,6 +77,7 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
         stage_name: payload.stage_name,
         date_of_birth: payload.date_of_birth,
         gender: payload.gender,
+        blood_group: payload.blood_group || null,
         phone: payload.phone,
         email: payload.email,
         public_email: payload.email,
@@ -102,7 +106,47 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
       return { error: updateErr.message || 'Could not update profile.' };
     }
 
+    if (payload.company_name?.trim()) {
+      const { data: existingCo } = await supabase
+        .from('production_companies')
+        .select('id')
+        .eq('owner_member_id', existing.id)
+        .maybeSingle();
+
+      if (existingCo) {
+        await supabase
+          .from('production_companies')
+          .update({
+            company_name: payload.company_name.trim(),
+            bicma_license_no: payload.bicma_license_no?.trim() || null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', existingCo.id);
+      } else {
+        const { data: newCo } = await supabase
+          .from('production_companies')
+          .insert({
+            owner_member_id: existing.id,
+            company_name: payload.company_name.trim(),
+            bicma_license_no: payload.bicma_license_no?.trim() || null,
+            office_dzongkhag: payload.present_dzongkhag || payload.permanent_dzongkhag || null,
+            contact_phone: payload.phone || null,
+            contact_email: payload.email || null,
+          })
+          .select('id')
+          .single();
+
+        if (newCo?.id) {
+          await supabase
+            .from('members')
+            .update({ production_company_id: newCo.id })
+            .eq('id', existing.id);
+        }
+      }
+    }
+
     revalidatePath('/admin/members');
+    revalidatePath('/admin/production-companies');
     revalidatePath('/membership/directory');
     return { ok: true };
   }
@@ -120,13 +164,16 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
     };
   }
 
-  const { error: insertErr } = await supabase.from('members').insert({
-    full_name: payload.full_name,
-    stage_name: payload.stage_name,
-    cid_number: cleanCid,
-    date_of_birth: payload.date_of_birth,
-    gender: payload.gender,
-    phone: payload.phone,
+  const { data: insertedMember, error: insertErr } = await supabase
+    .from('members')
+    .insert({
+      full_name: payload.full_name,
+      stage_name: payload.stage_name,
+      cid_number: cleanCid,
+      date_of_birth: payload.date_of_birth,
+      gender: payload.gender,
+      blood_group: payload.blood_group || null,
+      phone: payload.phone,
     email: payload.email,
     public_email: payload.email,
     permanent_dzongkhag: payload.permanent_dzongkhag,
@@ -149,13 +196,38 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
     is_film_professional: payload.is_film_professional,
     status: 'registered',
     admin_notes: `Online New Registration (${new Date().toLocaleDateString('en-GB')})`,
-  });
+  })
+    .select('id')
+    .single();
 
-  if (insertErr) {
-    return { error: insertErr.message || 'Could not submit registration.' };
+  if (insertErr || !insertedMember) {
+    return { error: insertErr?.message || 'Could not submit registration.' };
+  }
+
+  if (payload.company_name?.trim()) {
+    const { data: newCo } = await supabase
+      .from('production_companies')
+      .insert({
+        owner_member_id: insertedMember.id,
+        company_name: payload.company_name.trim(),
+        bicma_license_no: payload.bicma_license_no?.trim() || null,
+        office_dzongkhag: payload.present_dzongkhag || payload.permanent_dzongkhag || null,
+        contact_phone: payload.phone || null,
+        contact_email: payload.email || null,
+      })
+      .select('id')
+      .single();
+
+    if (newCo?.id) {
+      await supabase
+        .from('members')
+        .update({ production_company_id: newCo.id })
+        .eq('id', insertedMember.id);
+    }
   }
 
   revalidatePath('/admin/members');
+  revalidatePath('/admin/production-companies');
   revalidatePath('/membership/directory');
   return { ok: true };
 }

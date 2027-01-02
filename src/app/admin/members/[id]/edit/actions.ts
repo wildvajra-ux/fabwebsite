@@ -53,6 +53,7 @@ export async function updateMemberAction(memberId: string, payload: RegisterMemb
       public_email: payload.public_email || null,
       date_of_birth: payload.date_of_birth || null,
       gender: payload.gender || null,
+      blood_group: payload.blood_group || null,
       permanent_dzongkhag: payload.permanent_dzongkhag || null,
       permanent_gewog: payload.permanent_gewog || null,
       permanent_village: payload.permanent_village || null,

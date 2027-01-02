@@ -94,6 +94,7 @@ export function MemberRegistrationForm({
       : ''
   );
   const [gender, setGender] = useState(initialData?.gender || 'Male');
+  const [bloodGroup, setBloodGroup] = useState(initialData?.blood_group || '');
   const [phone, setPhone] = useState(initialData?.phone || '');
   const [email, setEmail] = useState(initialData?.email || '');
   const [publicEmail] = useState(initialData?.public_email || '');
@@ -179,8 +180,11 @@ export function MemberRegistrationForm({
     [feeTiers, tierId, filteredTiers]
   );
 
-  const feeAmount = Number(activeTier?.new_fee_btn ?? 0);
+  const isProductionCompanyCraft = /production\s*company/i.test(
+    activeTier?.designation || ''
+  );
 
+  const feeAmount = Number(activeTier?.new_fee_btn ?? 0);
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!activeTier) return;
@@ -216,6 +220,11 @@ export function MemberRegistrationForm({
       return;
     }
 
+    if (isProductionCompanyCraft && !companyName.trim()) {
+      setErrorMsg('Please enter the Production Company Name.');
+      return;
+    }
+
     setSubmitting(true);
 
     const payload: RegisterMemberPayload = {
@@ -234,6 +243,7 @@ export function MemberRegistrationForm({
       public_email: publicEmail || email,
       date_of_birth: dob,
       gender,
+      blood_group: bloodGroup,
       permanent_dzongkhag: permDz,
       permanent_gewog: permGw,
       permanent_village: permVl,
@@ -256,8 +266,8 @@ export function MemberRegistrationForm({
       payment_txn_id: txnId,
       payment_receipt_url: receiptUrl,
       debit_mandate_url: mandateUrl,
-      company_name: companyName.trim() || undefined,
-      bicma_license_no: bicmaNo.trim() || undefined,
+      company_name: isProductionCompanyCraft ? companyName.trim() : undefined,
+      bicma_license_no: isProductionCompanyCraft ? bicmaNo.trim() || undefined : undefined,
     };
 
     const res = initialData?.id
@@ -366,6 +376,25 @@ export function MemberRegistrationForm({
             </div>
 
             <div>
+              <label className={labelCls}>Blood Group (Optional)</label>
+              <select
+                value={bloodGroup}
+                onChange={(e) => setBloodGroup(e.target.value)}
+                className={inputCls}
+              >
+                <option value="">Select (Optional)</option>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+              </select>
+            </div>
+
+            <div>
               <label className={labelCls}>Mobile No. *</label>
               <input
                 type="tel"
@@ -377,7 +406,7 @@ export function MemberRegistrationForm({
               />
             </div>
 
-            <div className="col-span-2">
+            <div>
               <label className={labelCls}>Email Address *</label>
               <input
                 type="email"
@@ -626,27 +655,32 @@ export function MemberRegistrationForm({
               />
             </div>
 
-            <div>
-              <label className={labelCls}>Production Company (Owner/Producer)</label>
-              <input
-                type="text"
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="Company name (optional)"
-                className={inputCls}
-              />
-            </div>
+            {isProductionCompanyCraft && (
+              <>
+                <div>
+                  <label className={labelCls}>Production Company Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                    placeholder="Official registered company name"
+                    className={inputCls}
+                  />
+                </div>
 
-            <div>
-              <label className={labelCls}>BICMA License No.</label>
-              <input
-                type="text"
-                value={bicmaNo}
-                onChange={(e) => setBicmaNo(e.target.value)}
-                placeholder="License # (optional)"
-                className={inputCls}
-              />
-            </div>
+                <div>
+                  <label className={labelCls}>BICMA License No.</label>
+                  <input
+                    type="text"
+                    value={bicmaNo}
+                    onChange={(e) => setBicmaNo(e.target.value)}
+                    placeholder="License # (optional)"
+                    className={inputCls}
+                  />
+                </div>
+              </>
+            )}
 
             <div>
               <label className={labelCls}>Awards Won</label>
@@ -684,17 +718,16 @@ export function MemberRegistrationForm({
 
             <div className="col-span-2">
               <label className={labelCls}>
-                Films Appeared / Worked On &amp; Role (For BMDB Mapping)
+                Participated in Film — As a:
               </label>
               <textarea
                 rows={2}
                 value={reportedFilms}
                 onChange={(e) => setReportedFilms(e.target.value)}
-                placeholder="e.g., Burusuru (Director), Pindarika (Lead Actor)"
+                placeholder="e.g., Burusuru — As a: Director | Pindarika — As a: Lead Actor"
                 className={inputCls}
               />
             </div>
-
             <div className="col-span-2">
               <label className={labelCls}>Short Artistic Bio</label>
               <textarea

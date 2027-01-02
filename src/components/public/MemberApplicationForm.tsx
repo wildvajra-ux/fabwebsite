@@ -8,6 +8,12 @@ import {
   submitPublicMemberAction,
   getBhutanLocationsAction,
 } from '@/app/(public)/membership/actions';
+import {
+  validateBhutanCid,
+  validateBhutanPhone,
+  validateEmail,
+  validateAllSocialLinks,
+} from '@/lib/validation';
 
 interface CategoryOption {
   id: string;
@@ -34,6 +40,7 @@ export interface MemberFormInitialData {
   cid_number?: string;
   date_of_birth?: string | null;
   gender?: string | null;
+  blood_group?: string | null;
   phone?: string | null;
   email?: string | null;
   permanent_dzongkhag?: string | null;
@@ -46,6 +53,9 @@ export interface MemberFormInitialData {
   education_level?: string | null;
   professional_experience?: string | null;
   bio_summary?: string | null;
+  reported_films?: string | null;
+  company_name?: string | null;
+  bicma_license_no?: string | null;
   awards_won?: string | null;
   website_url?: string | null;
   social_links?: Record<string, string> | null;
@@ -79,6 +89,7 @@ export function MemberApplicationForm({
     initialData?.date_of_birth ? String(initialData.date_of_birth).slice(0, 10) : ''
   );
   const [gender, setGender] = useState(initialData?.gender || '');
+  const [bloodGroup, setBloodGroup] = useState(initialData?.blood_group || '');
   const [phone, setPhone] = useState(initialData?.phone || '');
   const [email, setEmail] = useState(initialData?.email || '');
 
@@ -97,11 +108,15 @@ export function MemberApplicationForm({
   const [craftTiers, setCraftTiers] = useState<CraftTierOption[]>([]);
   const [broadCategoryId, setBroadCategoryId] = useState<string>('');
   const [category, setCategory] = useState(initialData?.professional_category || '');
+  const [companyName, setCompanyName] = useState(initialData?.company_name || '');
+  const [bicmaNo, setBicmaNo] = useState(initialData?.bicma_license_no || '');
 
   const [education, setEducation] = useState(initialData?.education_level || '');
   const [experience, setExperience] = useState(initialData?.professional_experience || '');
   const [bioSummary, setBioSummary] = useState(initialData?.bio_summary || '');
+  const [reportedFilms, setReportedFilms] = useState(initialData?.reported_films || '');
   const [awardsWon, setAwardsWon] = useState(initialData?.awards_won || '');
+
   const [websiteUrl, setWebsiteUrl] = useState(initialData?.website_url || '');
   const [youtubeUrl, setYoutubeUrl] = useState(initialData?.social_links?.youtube || '');
   const [facebookUrl, setFacebookUrl] = useState(initialData?.social_links?.facebook || '');
@@ -212,21 +227,34 @@ export function MemberApplicationForm({
     }
   }
 
+  const isProductionCompanyCraft = /production\s*company/i.test(category || '');
+
   function validateForm(): boolean {
     const errors: FieldErrors = {};
     if (!fullName.trim()) errors.fullName = 'Required';
-    const cleanCid = cidNumber.replace(/\s+/g, '');
-    if (!cleanCid || !/^\d{11}$/.test(cleanCid)) errors.cidNumber = 'Must be 11 digits';
+    const cidErr = validateBhutanCid(cidNumber);
+    if (!cidNumber.trim() || cidErr) {
+      errors.cidNumber = cidErr || 'Must be 11 digits';
+    }
     if (!gender) errors.gender = 'Required';
-    const cleanPhone = phone.replace(/[\s\-+]/g, '');
-    if (!cleanPhone || !/^(975)?(17|77)\d{6}$/.test(cleanPhone)) {
-      errors.phone = 'Valid 17/77 mobile required';
-    }
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      errors.email = 'Valid email required';
-    }
+    const phoneErr = validateBhutanPhone(phone);
+    if (phoneErr) errors.phone = 'Valid 17/77 mobile required';
+    const emailErr = validateEmail(email);
+    if (!email.trim() || emailErr) errors.email = 'Valid email required';
     if (!permDzongkhag) errors.permDzongkhag = 'Required';
     if (!presDzongkhag) errors.presDzongkhag = 'Required';
+    if (isProductionCompanyCraft && !companyName.trim()) {
+      errors.companyName = 'Required';
+    }
+
+    const { errors: socialErrs } = validateAllSocialLinks({
+      youtube: youtubeUrl,
+      facebook: facebookUrl,
+      tiktok: tiktokUrl,
+    });
+    if (socialErrs.youtube) errors.youtubeUrl = socialErrs.youtube;
+    if (socialErrs.facebook) errors.facebookUrl = socialErrs.facebook;
+    if (socialErrs.tiktok) errors.tiktokUrl = socialErrs.tiktok;
 
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -254,6 +282,7 @@ export function MemberApplicationForm({
       cid_number: cidNumber.replace(/\s+/g, ''),
       date_of_birth: dob || null,
       gender: gender || null,
+      blood_group: bloodGroup || null,
       phone: phone.trim(),
       email: email.trim(),
       permanent_dzongkhag: permDzongkhag || null,
@@ -266,6 +295,9 @@ export function MemberApplicationForm({
       education_level: education.trim() || null,
       professional_experience: experience.trim() || null,
       bio_summary: bioSummary.trim() || null,
+      reported_films: reportedFilms.trim() || null,
+      company_name: isProductionCompanyCraft ? companyName.trim() || null : null,
+      bicma_license_no: isProductionCompanyCraft ? bicmaNo.trim() || null : null,
       awards_won: awardsWon.trim() || null,
       website_url: websiteUrl.trim() || null,
       social_links: socialLinksPayload,
@@ -333,7 +365,7 @@ export function MemberApplicationForm({
       )}
 
       <div className="grid items-stretch gap-4 lg:grid-cols-3">
-        {/* COLUMN 1: Personal & Contact */}
+       {/* COLUMN 1: Personal & Contact */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-2xs">
           <div className="border-b border-zinc-200 bg-[#2C1A12] px-4 py-2.5">
             <h2 className="font-[family-name:var(--font-oswald)] text-sm font-bold uppercase tracking-wide text-amber-300">
@@ -452,6 +484,29 @@ export function MemberApplicationForm({
 
               <div>
                 <label className="block text-[11px] font-bold text-zinc-700">
+                  Blood Group (Optional)
+                </label>
+                <select
+                  value={bloodGroup}
+                  onChange={(e) => setBloodGroup(e.target.value)}
+                  className={inputNormal}
+                >
+                  <option value="">Select (Optional)</option>
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-700">
                   Mobile No. <span className="text-red-600">*</span>
                 </label>
                 <input
@@ -472,33 +527,61 @@ export function MemberApplicationForm({
                   </p>
                 )}
               </div>
+
+              <div>
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] font-bold text-zinc-700">
+                    Email Address <span className="text-red-600">*</span>
+                  </label>
+                  {fieldErrors.email && (
+                    <span className="text-[10px] font-semibold text-red-600">
+                      {fieldErrors.email}
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    clearError('email');
+                  }}
+                  placeholder="you@example.com"
+                  className={fieldErrors.email ? inputError : inputNormal}
+                />
+              </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between">
-                <label className="text-[11px] font-bold text-zinc-700">
-                  Email Address <span className="text-red-600">*</span>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-700">
+                  Experience
                 </label>
-                {fieldErrors.email && (
-                  <span className="text-[10px] font-semibold text-red-600">
-                    {fieldErrors.email}
-                  </span>
-                )}
+                <input
+                  type="text"
+                  value={experience}
+                  onChange={(e) => setExperience(e.target.value)}
+                  placeholder="e.g., 5 Years"
+                  className={inputNormal}
+                />
               </div>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  clearError('email');
-                }}
-                placeholder="you@example.com"
-                className={fieldErrors.email ? inputError : inputNormal}
-              />
+
+              <div>
+                <label className="block text-[11px] font-bold text-zinc-700">
+                  Education Level
+                </label>
+                <input
+                  type="text"
+                  value={education}
+                  onChange={(e) => setEducation(e.target.value)}
+                  placeholder="e.g., BA / Diploma"
+                  className={inputNormal}
+                />
+              </div>
             </div>
           </div>
         </section>
-        {/* COLUMN 2: Permanent & Present Address */}
+                {/* COLUMN 2: Permanent & Present Address */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-2xs">
           <div className="border-b border-zinc-200 bg-[#2C1A12] px-4 py-2.5">
             <h2 className="font-[family-name:var(--font-oswald)] text-sm font-bold uppercase tracking-wide text-amber-300">
@@ -539,7 +622,6 @@ export function MemberApplicationForm({
                       {d}
                     </option>
                   ))}
-
                 </select>
               </div>
 
@@ -588,6 +670,7 @@ export function MemberApplicationForm({
                 className={inputNormal}
               />
             </div>
+
             <div className="border-t border-zinc-100 pt-2">
               <label className="flex cursor-pointer items-center gap-2 text-[11px] font-semibold text-zinc-700">
                 <input
@@ -599,7 +682,6 @@ export function MemberApplicationForm({
                 <span>Present address same as permanent</span>
               </label>
             </div>
-
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <div className="flex items-center justify-between">
@@ -669,9 +751,81 @@ export function MemberApplicationForm({
                 className={`${inputNormal} disabled:opacity-60`}
               />
             </div>
+
+            <div className="border-t border-zinc-100 pt-2">
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Website / Portfolio
+              </label>
+              <input
+                type="url"
+                value={websiteUrl}
+                onChange={(e) => setWebsiteUrl(e.target.value)}
+                placeholder="https://..."
+                className={inputNormal}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Social Links
+              </label>
+              <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div>
+                  <input
+                    type="url"
+                    value={youtubeUrl}
+                    onChange={(e) => {
+                      setYoutubeUrl(e.target.value);
+                      clearError('youtubeUrl');
+                    }}
+                    placeholder="YouTube URL"
+                    className={fieldErrors.youtubeUrl ? inputError : inputNormal}
+                  />
+                  {fieldErrors.youtubeUrl && (
+                    <p className="mt-0.5 text-[10px] font-semibold text-red-600">
+                      {fieldErrors.youtubeUrl}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="url"
+                    value={facebookUrl}
+                    onChange={(e) => {
+                      setFacebookUrl(e.target.value);
+                      clearError('facebookUrl');
+                    }}
+                    placeholder="Facebook URL"
+                    className={fieldErrors.facebookUrl ? inputError : inputNormal}
+                  />
+                  {fieldErrors.facebookUrl && (
+                    <p className="mt-0.5 text-[10px] font-semibold text-red-600">
+                      {fieldErrors.facebookUrl}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <input
+                    type="url"
+                    value={tiktokUrl}
+                    onChange={(e) => {
+                      setTiktokUrl(e.target.value);
+                      clearError('tiktokUrl');
+                    }}
+                    placeholder="TikTok URL"
+                    className={fieldErrors.tiktokUrl ? inputError : inputNormal}
+                  />
+                  {fieldErrors.tiktokUrl && (
+                    <p className="mt-0.5 text-[10px] font-semibold text-red-600">
+                      {fieldErrors.tiktokUrl}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
         </section>
-        {/* COLUMN 3: BMDB Profile, Socials & Photo */}
+                {/* COLUMN 3: BMDB Profile & Photo */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-2xs">
           <div className="flex items-center justify-between border-b border-zinc-200 bg-[#2C1A12] px-4 py-2.5">
             <h2 className="font-[family-name:var(--font-oswald)] text-sm font-bold uppercase tracking-wide text-amber-300">
@@ -699,7 +853,9 @@ export function MemberApplicationForm({
                   onChange={(e) => {
                     const nextCatId = e.target.value;
                     setBroadCategoryId(nextCatId);
-                    const nextCrafts = craftTiers.filter((t) => t.category_id === nextCatId);
+                    const nextCrafts = craftTiers.filter(
+                      (t) => t.category_id === nextCatId
+                    );
                     if (nextCrafts.length > 0) {
                       setCategory(nextCrafts[0].designation);
                     }
@@ -736,34 +892,48 @@ export function MemberApplicationForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700">
-                  Experience
-                </label>
-                <input
-                  type="text"
-                  value={experience}
-                  onChange={(e) => setExperience(e.target.value)}
-                  placeholder="e.g., 5 Years"
-                  className={inputNormal}
-                />
-              </div>
+            {isProductionCompanyCraft && (
+              <div className="grid grid-cols-2 gap-2.5 rounded-lg border border-amber-200 bg-amber-50/40 p-2.5">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-zinc-700">
+                      Production Company Name{' '}
+                      <span className="text-red-600">*</span>
+                    </label>
+                    {fieldErrors.companyName && (
+                      <span className="text-[10px] font-semibold text-red-600">
+                        {fieldErrors.companyName}
+                      </span>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => {
+                      setCompanyName(e.target.value);
+                      clearError('companyName');
+                    }}
+                    placeholder="Official registered company name"
+                    className={
+                      fieldErrors.companyName ? inputError : inputNormal
+                    }
+                  />
+                </div>
 
-              <div>
-                <label className="block text-[11px] font-bold text-zinc-700">
-                  Education Level
-                </label>
-                <input
-                  type="text"
-                  value={education}
-                  onChange={(e) => setEducation(e.target.value)}
-                  placeholder="e.g., BA / Diploma"
-                  className={inputNormal}
-                />
+                <div>
+                  <label className="block text-[11px] font-bold text-zinc-700">
+                    BICMA License No.
+                  </label>
+                  <input
+                    type="text"
+                    value={bicmaNo}
+                    onChange={(e) => setBicmaNo(e.target.value)}
+                    placeholder="License # (optional)"
+                    className={inputNormal}
+                  />
+                </div>
               </div>
-            </div>
-
+            )}
 
             <div>
               <label className="block text-[11px] font-bold text-zinc-700">
@@ -780,57 +950,28 @@ export function MemberApplicationForm({
 
             <div>
               <label className="block text-[11px] font-bold text-zinc-700">
-                Short Bio &amp; Filmography
+                Participated in Film — As a:
+              </label>
+              <textarea
+                rows={2}
+                value={reportedFilms}
+                onChange={(e) => setReportedFilms(e.target.value)}
+                placeholder="e.g., Burusuru — As a: Director | Pindarika — As a: Lead Actor"
+                className={inputNormal}
+              />
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-zinc-700">
+                Short Artistic Bio
               </label>
               <textarea
                 rows={2}
                 value={bioSummary}
                 onChange={(e) => setBioSummary(e.target.value)}
-                placeholder="Films worked on or artistic background..."
+                placeholder="Brief artistic background..."
                 className={inputNormal}
               />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-zinc-700">
-                Website / Portfolio
-              </label>
-              <input
-                type="url"
-                value={websiteUrl}
-                onChange={(e) => setWebsiteUrl(e.target.value)}
-                placeholder="https://..."
-                className={inputNormal}
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-bold text-zinc-700">
-                Social Links
-              </label>
-              <div className="mt-1 grid grid-cols-1 gap-2 sm:grid-cols-3">
-                <input
-                  type="url"
-                  value={youtubeUrl}
-                  onChange={(e) => setYoutubeUrl(e.target.value)}
-                  placeholder="YouTube URL"
-                  className="rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#B45309] focus:bg-white focus:outline-none"
-                />
-                <input
-                  type="url"
-                  value={facebookUrl}
-                  onChange={(e) => setFacebookUrl(e.target.value)}
-                  placeholder="Facebook URL"
-                  className="rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#B45309] focus:bg-white focus:outline-none"
-                />
-                <input
-                  type="url"
-                  value={tiktokUrl}
-                  onChange={(e) => setTiktokUrl(e.target.value)}
-                  placeholder="TikTok URL"
-                  className="rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 text-xs text-zinc-900 focus:border-[#B45309] focus:bg-white focus:outline-none"
-                />
-              </div>
             </div>
 
             <FileUploadField
