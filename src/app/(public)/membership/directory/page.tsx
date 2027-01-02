@@ -25,7 +25,7 @@ function renderStatusCell(member: any) {
 
   if (raw === 'active') {
     return (
-      <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200">
+      <span className="inline-flex items-center gap-1.5 rounded bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
         Active
       </span>
@@ -35,13 +35,13 @@ function renderStatusCell(member: any) {
   if (raw === 'registered' || raw === 'inactive') {
     return (
       <div className="inline-flex flex-wrap items-center justify-end gap-1.5 sm:justify-start">
-        <span className="inline-flex items-center gap-1 rounded bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-200">
+        <span className="inline-flex items-center gap-1.5 rounded bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
           Registered / Inactive
         </span>
         <Link
           href={`/membership/update-profile?name=${encodedName}`}
-          className="rounded bg-[#B45309] px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-[#D97706]"
+          className="rounded bg-[#B45309] px-2 py-0.5 text-[11px] font-medium text-white transition hover:bg-[#D97706]"
         >
           Update &rarr;
         </Link>
@@ -52,13 +52,13 @@ function renderStatusCell(member: any) {
   if (raw === 'suspended') {
     return (
       <div className="inline-flex flex-wrap items-center justify-end gap-1.5 sm:justify-start">
-        <span className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-0.5 text-[11px] font-bold text-red-700 ring-1 ring-red-200">
+        <span className="inline-flex items-center gap-1.5 rounded bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800 ring-1 ring-red-200">
           <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
           Suspended
         </span>
         <Link
           href="/membership/grievance"
-          className="rounded bg-[#2C1A12] px-2 py-0.5 text-[10px] font-bold text-white transition hover:bg-[#B45309]"
+          className="rounded bg-[#2C1A12] px-2 py-0.5 text-[11px] font-medium text-white transition hover:bg-[#B45309]"
         >
           Grievance &rarr;
         </Link>
@@ -67,7 +67,7 @@ function renderStatusCell(member: any) {
   }
 
   return (
-    <span className="inline-flex items-center rounded bg-zinc-100 px-2 py-0.5 text-[11px] font-bold text-zinc-700 ring-1 ring-zinc-300">
+    <span className="inline-flex items-center rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 ring-1 ring-zinc-300">
       Resigned / Deceased
     </span>
   );
@@ -92,12 +92,13 @@ export default async function RegisteredMemberDirectoryPage({
   let query = supabase
     .from('members')
     .select(
-      'id, fab_member_id, full_name, stage_name, gender, permanent_dzongkhag, member_group, professional_category, status',
+      'id, fab_member_id, full_name, stage_name, gender, permanent_dzongkhag, member_group, professional_category, passport_photo_url, status',
       { count: 'exact' }
     )
     .order('status', { ascending: true })
     .order('fab_member_id', { ascending: true })
     .range(from, to);
+
   if (cidQuery) {
     query = query.eq('cid_number', cidQuery);
   }
@@ -117,6 +118,7 @@ export default async function RegisteredMemberDirectoryPage({
       query = query.eq('status', activeStatus);
     }
   }
+
   const { data: membersData, count } = await query;
   const members = membersData || [];
   const totalCount = count || 0;
@@ -149,26 +151,32 @@ export default async function RegisteredMemberDirectoryPage({
   };
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-12">
+    <div
+      style={{
+        fontFamily:
+          "'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue Condensed', 'Liberation Sans Narrow', sans-serif",
+      }}
+      className="mx-auto max-w-[1440px] px-4 py-8 sm:px-8 lg:px-12"
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
 
-      {/* Clean Header without Redundant Sub-nav Pills */}
+      {/* Clean Header */}
       <div className="border-b border-zinc-200 pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 font-semibold text-zinc-500">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 font-medium text-zinc-500">
             <Link href="/" className="hover:text-[#2C1A12]">
               Home
             </Link>
             <span>/</span>
-            <span className="font-bold uppercase tracking-wider text-[#B45309]">
+            <span className="font-medium uppercase tracking-wider text-[#B45309]">
               Official Verification Registry
             </span>
           </nav>
 
-          <div className="flex items-center gap-3 text-xs font-semibold">
+          <div className="flex items-center gap-3 text-xs font-medium">
             <Link
               href="/membership/apply"
               className="text-zinc-600 underline decoration-zinc-300 underline-offset-4 transition hover:text-[#B45309]"
@@ -190,24 +198,23 @@ export default async function RegisteredMemberDirectoryPage({
             <h1 className="font-[family-name:var(--font-oswald)] text-3xl font-bold uppercase tracking-tight text-[#2C1A12] sm:text-4xl">
               Registered Member List
             </h1>
-            <p className="mt-1 max-w-2xl text-xs text-zinc-600 sm:text-sm">
+            <p className="mt-1 max-w-2xl text-sm font-normal text-zinc-600">
               Click on your name in the registry below to verify your CID and update your official FAB profile.
             </p>
           </div>
 
           <Link
             href="/membership/update-profile"
-            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#B45309] px-4 py-2 text-xs font-bold text-white shadow-2xs transition hover:bg-[#D97706]"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#B45309] px-4 py-2 text-xs font-medium text-white shadow-2xs transition hover:bg-[#D97706]"
           >
             Update Your Profile &rarr;
           </Link>
         </div>
       </div>
-
       {/* Two-Column Layout: Left Compact Filter (3 Cols) + Right Excel-Style Registry Table (9 Cols) */}
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-12">
-        {/* Left Floating Sidebar */}
-        <aside className="space-y-4 rounded-xl border border-zinc-300 bg-white p-4 shadow-2xs lg:sticky lg:top-24 lg:col-span-3">
+        {/* Left Filter Sidebar */}
+        <aside className="space-y-4 rounded-xl border border-zinc-300 bg-white p-4 shadow-2xs lg:col-span-3">
           <div className="flex items-center justify-between border-b border-zinc-100 pb-2.5">
             <h2 className="font-[family-name:var(--font-oswald)] text-base font-bold uppercase text-[#2C1A12]">
               Filter Directory
@@ -215,7 +222,7 @@ export default async function RegisteredMemberDirectoryPage({
             {(cidQuery || activeGroup || activeStatus !== 'ALL') && (
               <Link
                 href="/membership/directory"
-                className="text-[11px] font-bold text-[#B45309] hover:underline"
+                className="text-xs font-medium text-[#B45309] hover:underline"
               >
                 Clear All
               </Link>
@@ -225,7 +232,10 @@ export default async function RegisteredMemberDirectoryPage({
           {/* Search Strictly by CID Number Only */}
           <form method="GET" action="/membership/directory" className="space-y-2.5">
             <div>
-              <label htmlFor="member-cid" className="block text-[11px] font-bold uppercase tracking-wider text-zinc-600">
+              <label
+                htmlFor="member-cid"
+                className="block text-[11px] font-medium uppercase tracking-wider text-zinc-600"
+              >
                 Search by CID Number
               </label>
               <input
@@ -234,16 +244,18 @@ export default async function RegisteredMemberDirectoryPage({
                 name="cid"
                 defaultValue={cidQuery}
                 placeholder="11-digit CID number"
-                className="mt-1 w-full rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 font-mono text-xs focus:border-[#B45309] focus:bg-white focus:outline-none"
+                className="mt-1 w-full rounded-md border border-zinc-300 bg-[#FAF8F5] px-2.5 py-1.5 text-[13px] font-normal tracking-wide focus:border-[#B45309] focus:bg-white focus:outline-none"
               />
             </div>
 
             {activeGroup && <input type="hidden" name="group" value={activeGroup} />}
-            {activeStatus !== 'ALL' && <input type="hidden" name="status" value={activeStatus} />}
+            {activeStatus !== 'ALL' && (
+              <input type="hidden" name="status" value={activeStatus} />
+            )}
 
             <button
               type="submit"
-              className="w-full rounded-md bg-[#2C1A12] py-1.5 text-xs font-bold text-white transition hover:bg-[#B45309]"
+              className="w-full rounded-md bg-[#2C1A12] py-1.5 text-xs font-medium text-white transition hover:bg-[#B45309]"
             >
               Find by CID
             </button>
@@ -251,7 +263,7 @@ export default async function RegisteredMemberDirectoryPage({
 
           {/* Status Filter */}
           <div className="border-t border-zinc-100 pt-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
               Membership Status
             </p>
             <div className="mt-2 flex flex-wrap gap-1.5 lg:flex-col lg:gap-1">
@@ -268,10 +280,10 @@ export default async function RegisteredMemberDirectoryPage({
                   <Link
                     key={st.value}
                     href={href}
-                    className={`rounded px-2.5 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded px-2.5 py-1.5 text-[13px] tracking-normal transition ${
                       selected
-                        ? 'bg-[#2C1A12] text-amber-300'
-                        : 'bg-[#FAF8F5] text-zinc-700 hover:bg-amber-50 hover:text-[#2C1A12]'
+                        ? 'bg-[#2C1A12] font-medium text-amber-300'
+                        : 'bg-[#FAF8F5] font-normal text-zinc-700 hover:bg-amber-50 hover:text-[#2C1A12]'
                     }`}
                   >
                     {st.label}
@@ -281,12 +293,12 @@ export default async function RegisteredMemberDirectoryPage({
             </div>
           </div>
 
-          {/* Craft Category Filter */}
+          {/* Craft Category Filter (Full Height — No Inner Scroll) */}
           <div className="border-t border-zinc-100 pt-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">
+            <p className="text-[11px] font-medium uppercase tracking-wider text-zinc-500">
               Categories
             </p>
-            <div className="mt-2 flex max-h-64 flex-wrap gap-1.5 overflow-y-auto lg:flex-col lg:flex-nowrap lg:gap-1">
+            <div className="mt-2 flex flex-wrap gap-1.5 lg:flex-col lg:gap-1">
               {categoryOptions.map((cat) => {
                 const selected = (activeGroup || 'All') === cat;
                 const params = new URLSearchParams();
@@ -300,10 +312,10 @@ export default async function RegisteredMemberDirectoryPage({
                   <Link
                     key={cat}
                     href={href}
-                    className={`rounded px-2.5 py-1.5 text-xs font-semibold transition ${
+                    className={`rounded px-2.5 py-1.5 text-[13px] tracking-normal transition ${
                       selected
-                        ? 'bg-[#2C1A12] text-amber-300'
-                        : 'bg-[#FAF8F5] text-zinc-700 hover:bg-amber-50 hover:text-[#2C1A12]'
+                        ? 'bg-[#2C1A12] font-medium text-amber-300'
+                        : 'bg-[#FAF8F5] font-normal text-zinc-700 hover:bg-amber-50 hover:text-[#2C1A12]'
                     }`}
                   >
                     {cat === 'All' ? 'All Registered Members' : cat}
@@ -317,74 +329,114 @@ export default async function RegisteredMemberDirectoryPage({
         {/* Right Compact Excel-Style Member Ledger (9 Cols) */}
         <div className="overflow-hidden rounded-xl border border-zinc-300 bg-white shadow-2xs lg:col-span-9">
           {/* Top Spreadsheet Status Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-300 bg-[#F5F0EB] px-3 py-2 text-[11px] font-semibold text-[#5C4438]">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-300 bg-[#F5F0EB] px-3 py-2 text-xs font-normal text-[#5C4438]">
             <span>
               Showing{' '}
-              <strong className="font-mono text-[#2C1A12]">
+              <span className="font-medium text-[#2C1A12]">
                 {totalCount === 0 ? 0 : from + 1}&ndash;{Math.min(to + 1, totalCount)}
-              </strong>{' '}
-              of <strong className="font-mono text-[#2C1A12]">{totalCount}</strong> registered members
+              </span>{' '}
+              of <span className="font-medium text-[#2C1A12]">{totalCount}</span> registered members
             </span>
-            <span className="hidden text-[10px] uppercase tracking-wider text-[#78350F] sm:inline">
+            <span className="hidden text-[11px] uppercase tracking-wider text-[#78350F] sm:inline">
               Page {currentPage} of {totalPages}
             </span>
           </div>
 
           {members.length === 0 ? (
-            <div className="p-10 text-center text-sm text-zinc-500">
+            <div className="p-10 text-center text-sm font-normal text-zinc-500">
               No members matched your CID or filter criteria.
             </div>
           ) : (
             <div className="w-full overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="border-b border-zinc-300 bg-[#2C1A12] text-[10px] font-bold uppercase tracking-wider text-amber-300">
+              <table className="w-full border-collapse text-left text-[13px] font-normal tracking-normal">
+                <thead className="border-b border-zinc-300 bg-[#2C1A12] text-[11px] font-medium uppercase tracking-wider text-amber-300">
                   <tr className="divide-x divide-white/10">
-                    <th className="w-20 px-2.5 py-2 sm:px-3">FAB ID</th>
-                    <th className="px-2.5 py-2 sm:px-3">Member Name</th>
-                    <th className="hidden px-3 py-2 sm:table-cell">Gender</th>
-                    <th className="hidden px-3 py-2 md:table-cell">Permanent Dzongkhag</th>
-                    <th className="hidden px-3 py-2 lg:table-cell">Category / Craft</th>
-                    <th className="px-2.5 py-2 text-right sm:px-3 sm:text-left">Status</th>
+                    <th className="hidden w-20 px-3 py-2 font-medium sm:table-cell">FAB ID</th>
+                    <th className="px-2.5 py-2 font-medium sm:px-3">Member</th>
+                    <th className="hidden px-3 py-2 font-medium sm:table-cell">Gender</th>
+                    <th className="hidden px-3 py-2 font-medium md:table-cell">Permanent Dzongkhag</th>
+                    <th className="hidden px-3 py-2 font-medium lg:table-cell">Category / Craft</th>
+                    <th className="px-2.5 py-2 text-right font-medium sm:px-3 sm:text-left">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-zinc-200">
+                <tbody className="divide-y divide-zinc-200 font-normal">
                   {members.map((m: any) => (
                     <tr
                       key={m.id}
                       className="divide-x divide-zinc-200/80 odd:bg-white even:bg-[#FAF6F0] transition-colors hover:bg-amber-100/60"
                     >
-                      <td className="whitespace-nowrap px-2.5 py-1.5 font-mono text-[11px] font-bold text-[#9A3412] sm:px-3">
+                      <td className="hidden whitespace-nowrap px-3 py-2 text-xs font-medium tracking-wide text-[#9A3412] sm:table-cell">
                         {m.fab_member_id || '—'}
                       </td>
-                      <td className="px-2.5 py-1.5 sm:px-3">
-                        <Link
-                          href={`/membership/update-profile?name=${encodeURIComponent(m.full_name || '')}`}
-                          title="Click to verify CID and update profile"
-                          className="font-semibold text-[#2C1A12] underline decoration-amber-600/35 underline-offset-2 transition hover:text-[#B45309]"
-                        >
-                          {m.full_name}
-                        </Link>
-                        {m.stage_name && m.stage_name !== m.full_name && (
-                          <span className="ml-1 text-[11px] font-normal text-zinc-500">
-                            ({m.stage_name})
-                          </span>
-                        )}
-                        {/* Compact Mobile Sub-line */}
-                        <div className="mt-0.5 text-[10px] text-zinc-500 lg:hidden">
-                          {m.professional_category || m.member_group || 'General Member'}
-                        </div>
+                      <td className="px-2.5 py-2 sm:px-3">
+                        <div className="flex items-center gap-2.5">
+                          {/* Circular Headshot or Default Avatar */}
+                          {m.passport_photo_url ? (
+                            <img
+                              src={m.passport_photo_url}
+                              alt={m.full_name}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-8 w-8 shrink-0 rounded-full object-cover ring-1 ring-amber-600/30 sm:h-7 sm:w-7"
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-100/80 text-[#78350F] ring-1 ring-amber-300/60 sm:h-7 sm:w-7"
+                            >
+                              <svg
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                className="h-4 w-4 opacity-80"
+                              >
+                                <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z" />
+                              </svg>
+                            </span>
+                          )}
 
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="rounded bg-amber-100/90 px-1.5 py-0.2 text-[11px] font-medium text-[#9A3412] sm:hidden">
+                                {m.fab_member_id || 'NEW'}
+                              </span>
+                              <Link
+                                href={`/membership/update-profile?name=${encodeURIComponent(m.full_name || '')}`}
+                                title="Click to verify CID and update profile"
+                                className="font-medium text-[#2C1A12] underline decoration-amber-600/35 underline-offset-2 transition hover:text-[#B45309]"
+                              >
+                                {m.full_name}
+                              </Link>
+                              {m.stage_name && m.stage_name !== m.full_name && (
+                                <span className="text-xs font-normal text-zinc-500">
+                                  ({m.stage_name})
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Compact Mobile Sub-line */}
+                            <div className="mt-0.5 text-[11px] font-normal text-zinc-500 lg:hidden">
+                              {m.professional_category ||
+                                m.member_group ||
+                                'General Member'}
+                              {m.permanent_dzongkhag
+                                ? ` • ${m.permanent_dzongkhag}`
+                                : ''}
+                            </div>
+                          </div>
+                        </div>
                       </td>
-                      <td className="hidden whitespace-nowrap px-3 py-1.5 text-zinc-600 sm:table-cell">
+                      <td className="hidden whitespace-nowrap px-3 py-2 font-normal text-zinc-600 sm:table-cell">
                         {m.gender || '—'}
                       </td>
-                      <td className="hidden whitespace-nowrap px-3 py-1.5 text-zinc-600 md:table-cell">
+                      <td className="hidden whitespace-nowrap px-3 py-2 font-normal text-zinc-600 md:table-cell">
                         {m.permanent_dzongkhag || '—'}
                       </td>
-                      <td className="hidden px-3 py-1.5 text-zinc-700 lg:table-cell">
-                        {m.professional_category || m.member_group || 'General Member'}
+                      <td className="hidden px-3 py-2 font-normal text-zinc-700 lg:table-cell">
+                        {m.professional_category ||
+                          m.member_group ||
+                          'General Member'}
                       </td>
-                      <td className="whitespace-nowrap px-2.5 py-1.5 text-right sm:px-3 sm:text-left">
+                      <td className="whitespace-nowrap px-2.5 py-2 text-right sm:px-3 sm:text-left">
                         {renderStatusCell(m)}
                       </td>
                     </tr>
