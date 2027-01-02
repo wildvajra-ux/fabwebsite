@@ -102,15 +102,6 @@ const MAIN_NAV: NavGroup[] = [
   { label: 'Downloads', href: '/downloads' },
 ];
 
-const MOBILE_QUICK_LINKS = [
-  { label: 'Films (BMDB)', href: '/films' },
-  { label: 'Hire Talent', href: '/professionals' },
-  { label: 'Theatres & Showtimes', href: '/theatres' },
-  { label: 'Member Directory', href: '/membership/directory' },
-  { label: 'News', href: '/news' },
-  { label: 'Downloads', href: '/downloads' },
-];
-
 export function Navbar() {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -432,30 +423,6 @@ export function Navbar() {
           </div>
         )}
       </header>
-
-      {/* 1-Tap Mobile Quick-Access Bar (Scrolls away naturally on mobile) */}
-      <nav
-        aria-label="Mobile Quick Access"
-        className="flex w-full max-w-full items-center gap-1.5 overflow-x-auto border-b border-zinc-200/80 bg-[#FAF8F5] px-4 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden"
-      >
-        {MOBILE_QUICK_LINKS.map((item) => {
-          const active =
-            pathname === item.href || pathname.startsWith(`${item.href}/`);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-bold transition ${
-                active
-                  ? 'bg-[#2C1A12] text-amber-300'
-                  : 'bg-white text-[#2C1A12] ring-1 ring-zinc-200/80 hover:text-[#B45309]'
-              }`}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
     </>
   );
 }
