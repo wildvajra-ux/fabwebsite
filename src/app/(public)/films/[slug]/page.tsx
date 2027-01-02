@@ -401,6 +401,50 @@ export default async function FilmDetailPage({
         <div className="grid gap-10 lg:grid-cols-12">
           {/* LEFT MAIN COLUMN (8 cols) */}
           <div className="space-y-12 lg:col-span-8">
+            {/* OFFICIAL POSTERS & ARTWORK (Shown when 2+ posters exist) */}
+            {Array.isArray(film.additional_posters) &&
+              film.additional_posters.length > 0 && (
+                <section aria-labelledby="posters-gallery-heading">
+                  <div className="mb-5 flex items-center justify-between">
+                    <h2
+                      id="posters-gallery-heading"
+                      className="border-l-4 border-[#B45309] pl-3 font-[family-name:var(--font-oswald)] text-2xl font-bold uppercase tracking-tight text-[#2C1A12]"
+                    >
+                      Posters &amp; Artwork (
+                      {(film.poster_url ? 1 : 0) +
+                        film.additional_posters.length}
+                      )
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    {[
+                      ...(film.poster_url ? [film.poster_url] : []),
+                      ...film.additional_posters,
+                    ].map((posterSrc: string, idx: number) => (
+                      <a
+                        key={posterSrc + idx}
+                        href={posterSrc}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="fab-card-hover group relative aspect-[2/3] overflow-hidden rounded-xl border border-zinc-200 bg-[#2C1A12] shadow-2xs hover:border-[#B45309]"
+                      >
+                        <Image
+                          src={posterSrc}
+                          alt={`${film.title} — Official Poster ${idx + 1}`}
+                          fill
+                          sizes="(max-width: 640px) 50vw, 33vw"
+                          className="object-cover transition duration-300 group-hover:scale-105"
+                        />
+                        <span className="absolute bottom-2 left-2 rounded bg-[#2C1A12]/90 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-300">
+                          {idx === 0 ? 'Main Poster' : `Poster ${idx + 1}`}
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                </section>
+              )}
+
             {/* TOP CAST & CREW */}
             <section aria-labelledby="top-cast-heading">
               <div className="mb-5 flex items-center justify-between">

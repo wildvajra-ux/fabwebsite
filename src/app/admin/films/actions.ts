@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerSupabase } from '@/lib/supabase/server';
+import { normalizeAndValidateSocialUrl } from '@/lib/validation';
 
 export interface FilmPayload {
   title: string;
@@ -12,6 +13,7 @@ export interface FilmPayload {
   is_featured?: boolean;
   synopsis?: string;
   poster_url?: string;
+  additional_posters?: string[];
   youtube_trailer_url?: string;
   production_company_id?: string | null;
   credits: {
@@ -23,6 +25,25 @@ export interface FilmPayload {
 
 export async function saveFilmAction(payload: FilmPayload, filmId?: string) {
   const supabase = await createServerSupabase();
+
+  if (!payload.title.trim()) {
+    return { error: 'Film title is required.' };
+  }
+
+  let cleanTrailerUrl: string | null = null;
+  if (payload.youtube_trailer_url?.trim()) {
+    const ytCheck = normalizeAndValidateSocialUrl(
+      'youtube',
+      payload.youtube_trailer_url
+    );
+    if (ytCheck.error) return { error: ytCheck.error };
+    cleanTrailerUrl = ytCheck.validUrl;
+  }
+
+  const cleanExtraPosters = (payload.additional_posters || [])
+    .map((u) => u.trim())
+    .filter(Boolean)
+    .slice(0, 2);
 
   const baseSlug = payload.title
     .toLowerCase()
@@ -40,7 +61,8 @@ export async function saveFilmAction(payload: FilmPayload, filmId?: string) {
     is_featured: Boolean(payload.is_featured),
     synopsis: payload.synopsis?.trim() || null,
     poster_url: payload.poster_url || null,
-    youtube_trailer_url: payload.youtube_trailer_url?.trim() || null,
+    additional_posters: cleanExtraPosters,
+    youtube_trailer_url: cleanTrailerUrl,
     production_company_id: payload.production_company_id || null,
     updated_at: new Date().toISOString(),
   };
@@ -79,7 +101,7 @@ export async function saveFilmAction(payload: FilmPayload, filmId?: string) {
   revalidatePath('/');
   revalidatePath('/films');
   revalidatePath('/admin/films');
-  revalidatePath('/bmdb/films');
+  revalidatePath('/professionals');
   return { success: true };
 }
 
@@ -91,8 +113,5 @@ export async function deleteFilmAction(filmId: string) {
   revalidatePath('/');
   revalidatePath('/films');
   revalidatePath('/admin/films');
-  revalidatePath('/bmdb/films');
   return { success: true };
 }
-
-

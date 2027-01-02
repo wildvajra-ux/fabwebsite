@@ -11,19 +11,35 @@ export default async function AdminFilmsPage() {
       .from('films')
       .select(`
         id, slug, title, release_year, genres, language, release_status, is_featured,
-        synopsis, poster_url, youtube_trailer_url, production_company_id,
+        synopsis, poster_url, additional_posters, youtube_trailer_url, production_company_id,
         production_companies ( company_name ),
         film_credits ( id, professional_id, credit_role, character_name )
       `)
       .order('release_year', { ascending: false })
       .order('title'),
-    supabase.from('production_companies').select('id, company_name').order('company_name'),
+    supabase
+      .from('production_companies')
+      .select('id, company_name, members!production_companies_owner_member_id_fkey ( full_name )')
+      .order('company_name'),
     supabase
       .from('film_professionals')
       .select('id, display_name, professional_category')
       .order('display_name'),
-    supabase.from('membership_fee_tiers').select('id, designation').order('sort_order'),
+    supabase
+      .from('membership_fee_tiers')
+      .select('id, designation')
+      .order('sort_order'),
   ]);
+
+  const formattedCompanies = (companiesRes.data || []).map((c: any) => {
+    const owner = Array.isArray(c.members) ? c.members[0] : c.members;
+    return {
+      id: c.id,
+      company_name: owner?.full_name
+        ? `${c.company_name} (Producer: ${owner.full_name})`
+        : c.company_name,
+    };
+  });
 
   return (
     <div className="space-y-5">
@@ -32,17 +48,16 @@ export default async function AdminFilmsPage() {
           BMDB Films Catalog (1989 – Future)
         </h2>
         <p className="text-xs text-zinc-500">
-          Add, edit, or remove Bhutanese films, posters, trailers, and cast/crew credits.
+          Add, edit, or remove Bhutanese films, multiple posters (up to 3), trailers, and cast/crew credits.
         </p>
       </div>
 
       <FilmsManager
         initialFilms={(filmsRes.data as never[]) ?? []}
-        companies={companiesRes.data ?? []}
+        companies={formattedCompanies}
         professionals={prosRes.data ?? []}
         designations={tiersRes.data ?? []}
       />
     </div>
   );
 }
-

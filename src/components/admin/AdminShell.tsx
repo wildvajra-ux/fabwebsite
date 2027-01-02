@@ -9,12 +9,15 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard Overview' },
   { href: '/admin/members', label: 'Members Directory (250+)' },
   { href: '/admin/members/new', label: '+ Register Member' },
+  { href: '/admin/production-companies', label: 'Production Houses' },
+  { href: '/admin/professionals', label: 'Film Professionals (BMDB)' },
   { href: '/admin/films', label: 'BMDB Films (1989+)' },
   { href: '/admin/theatres', label: 'Theatres & Screenings' },
   { href: '/admin/awards', label: 'National Film Awards' },
   { href: '/admin/news', label: 'News & Notices' },
   { href: '/admin/showcase', label: 'Hero Showcase Cards' },
   { href: '/admin/hire-requests', label: 'Hire Requests' },
+  { href: '/admin/grievances', label: 'Grievance Redressal' },
 ];
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
@@ -37,8 +40,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     fetchCount();
     window.addEventListener('member-reviewed', fetchCount);
     return () => window.removeEventListener('member-reviewed', fetchCount);
-  }, [supabase, pathname]);
-
+  }, [supabase]);
 
   async function handleSignOut() {
     setSigningOut(true);

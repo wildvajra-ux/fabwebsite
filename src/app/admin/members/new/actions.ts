@@ -2,6 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerSupabase } from '@/lib/supabase/server';
+import {
+  validateBhutanCid,
+  validateBhutanPhone,
+  validateEmail,
+  validateAllSocialLinks,
+} from '@/lib/validation';
 
 export interface RegisterMemberPayload {
   fab_member_id?: string;
@@ -28,6 +34,7 @@ export interface RegisterMemberPayload {
   education_level?: string;
   professional_experience?: string;
   bio_summary?: string;
+  reported_films?: string;
   awards_won?: string;
   social_links: Record<string, string>;
   is_film_professional: boolean;
@@ -47,6 +54,20 @@ export interface RegisterMemberPayload {
 export async function registerMemberAction(payload: RegisterMemberPayload) {
   const supabase = await createServerSupabase();
 
+  const cidErr = validateBhutanCid(payload.cid_number);
+  if (cidErr) return { error: cidErr };
+
+  const phoneErr = validateBhutanPhone(payload.phone);
+  if (phoneErr) return { error: phoneErr };
+
+  const emailErr = validateEmail(payload.email);
+  if (emailErr) return { error: emailErr };
+
+  const { cleaned: cleanedSocials, errors: socialErrors } =
+    validateAllSocialLinks(payload.social_links || {});
+  const firstSocialErr = Object.values(socialErrors)[0];
+  if (firstSocialErr) return { error: firstSocialErr };
+
   const permAddress = [
     payload.permanent_village,
     payload.permanent_gewog,
@@ -55,7 +76,7 @@ export async function registerMemberAction(payload: RegisterMemberPayload) {
     .filter(Boolean)
     .join(', ');
 
-  // 1. Insert core member (Trigger auto-generates FAB01, FAB02... if blank)
+  // 1. Insert core member
   const { data: member, error: memberErr } = await supabase
     .from('members')
     .insert({
@@ -83,8 +104,9 @@ export async function registerMemberAction(payload: RegisterMemberPayload) {
       education_level: payload.education_level || null,
       professional_experience: payload.professional_experience || null,
       bio_summary: payload.bio_summary || null,
+      reported_films: payload.reported_films?.trim() || null,
       awards_won: payload.awards_won || null,
-      social_links: payload.social_links,
+      social_links: cleanedSocials,
       is_film_professional: payload.is_film_professional,
       status: payload.status,
       joined_date: payload.joined_date,
@@ -127,16 +149,28 @@ export async function registerMemberAction(payload: RegisterMemberPayload) {
     period_end: payload.expiry_date || null,
   });
 
-  // 4. Optional Production Company record
+  // 4. Optional Production Company record (links member as producer/owner)
   if (payload.company_name?.trim()) {
-    await supabase.from('production_companies').insert({
-      owner_member_id: member.id,
-      company_name: payload.company_name.trim(),
-      bicma_license_no: payload.bicma_license_no?.trim() || null,
-      office_dzongkhag: payload.present_dzongkhag || payload.permanent_dzongkhag || null,
-      contact_phone: payload.phone || null,
-      contact_email: payload.email || null,
-    });
+    const { data: createdCo } = await supabase
+      .from('production_companies')
+      .insert({
+        owner_member_id: member.id,
+        company_name: payload.company_name.trim(),
+        bicma_license_no: payload.bicma_license_no?.trim() || null,
+        office_dzongkhag:
+          payload.present_dzongkhag || payload.permanent_dzongkhag || null,
+        contact_phone: payload.phone || null,
+        contact_email: payload.email || null,
+      })
+      .select('id')
+      .single();
+
+    if (createdCo?.id) {
+      await supabase
+        .from('members')
+        .update({ production_company_id: createdCo.id })
+        .eq('id', member.id);
+    }
   }
 
   // 5. Sync to public film_professionals directory if enabled
@@ -153,10 +187,11 @@ export async function registerMemberAction(payload: RegisterMemberPayload) {
       display_name: payload.stage_name || payload.full_name,
       professional_category: payload.professional_category,
       bio_summary: payload.bio_summary || null,
+      reported_films: payload.reported_films?.trim() || null,
       education_level: payload.education_level || null,
       professional_experience: payload.professional_experience || null,
       profile_pic_url: payload.passport_photo_url || null,
-      social_links: payload.social_links,
+      social_links: cleanedSocials,
       public_email: payload.public_email || null,
       is_published: payload.status === 'active',
     });
@@ -164,9 +199,10 @@ export async function registerMemberAction(payload: RegisterMemberPayload) {
 
   revalidatePath('/admin/members');
   revalidatePath('/membership/directory');
-  revalidatePath('/bmdb/professionals');
+  revalidatePath('/professionals');
   return { success: true, fabMemberId: member.fab_member_id };
 }
+
 export async function toggleMemberFeaturedAction(memberId: string, nextFeatured: boolean) {
   const supabase = await createServerSupabase();
 
@@ -204,6 +240,7 @@ export async function toggleMemberFeaturedAction(memberId: string, nextFeatured:
       display_name: member.stage_name || member.full_name,
       professional_category: member.professional_category,
       bio_summary: member.bio_summary || null,
+      reported_films: member.reported_films || null,
       education_level: member.education_level || null,
       professional_experience: member.professional_experience || null,
       profile_pic_url: member.passport_photo_url || null,
@@ -218,8 +255,7 @@ export async function toggleMemberFeaturedAction(memberId: string, nextFeatured:
 
   revalidatePath('/admin');
   revalidatePath('/admin/members');
-  revalidatePath('/bmdb/professionals');
+  revalidatePath('/professionals');
   revalidatePath('/');
   return { ok: true };
 }
-

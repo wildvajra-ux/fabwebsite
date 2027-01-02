@@ -11,12 +11,14 @@ export default async function AdminMembersPage() {
     supabase
       .from('members')
       .select(`
-        id, fab_member_id, full_name, stage_name, cid_number, phone,
+        id, fab_member_id, full_name, stage_name, cid_number, phone, email,
         status, expiry_date, passport_photo_url, professional_category,
-        admin_notes, membership_type_id, member_category_id,
+        reported_films, social_links, admin_notes,
+        membership_type_id, member_category_id, production_company_id,
         membership_types ( name, code ),
         member_categories ( name, code ),
-        film_professionals ( is_featured )
+        film_professionals ( id, is_featured, is_published ),
+        production_companies!members_production_company_id_fkey ( id, company_name, bicma_license_no )
       `)
       .order('created_at', { ascending: false }),
     supabase.from('membership_types').select('id, name, code').order('sort_order'),
@@ -31,7 +33,7 @@ export default async function AdminMembersPage() {
             Members Directory
           </h2>
           <p className="text-xs text-zinc-500">
-            Manage all {membersRes.data?.length ?? 0} registered FAB members across 3 types & 4 categories.
+            Manage all {membersRes.data?.length ?? 0} registered FAB members across status tiers, production companies &amp; BMDB profiles.
           </p>
         </div>
         <Link

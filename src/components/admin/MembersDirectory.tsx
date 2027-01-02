@@ -23,13 +23,23 @@ export interface MemberRow {
   expiry_date: string | null;
   passport_photo_url: string | null;
   professional_category: string | null;
+  reported_films?: string | null;
   is_film_professional?: boolean | null;
   admin_notes?: string | null;
   membership_type_id: string | null;
   member_category_id: string | null;
   membership_types: { name: string; code: string } | null;
   member_categories: { name: string; code: string } | null;
-  film_professionals?: { is_featured: boolean | null }[] | { is_featured: boolean | null } | null;
+  film_professionals?:
+
+    | { is_featured: boolean | null }[]
+    | { is_featured: boolean | null }
+    | null;
+  production_companies?:
+
+    | { company_name: string; bicma_license_no?: string | null }[]
+    | { company_name: string; bicma_license_no?: string | null }
+    | null;
 }
 
 interface Props {
@@ -56,13 +66,25 @@ function isMemberFeatured(m: MemberRow): boolean {
   return Boolean(m.film_professionals.is_featured);
 }
 
+function getMemberCompany(m: MemberRow): string | null {
+  if (!m.production_companies) return null;
+  if (Array.isArray(m.production_companies)) {
+    return m.production_companies[0]?.company_name || null;
+  }
+  return m.production_companies.company_name || null;
+}
+
 function normalizeStatusValue(status: string): MemberStatus {
   if (status === 'inactive') return 'registered';
   if (status === 'deceased') return 'resigned';
   return (status as MemberStatus) || 'registered';
 }
 
-export function MembersDirectory({ initialMembers, membershipTypes, categories }: Props) {
+export function MembersDirectory({
+  initialMembers,
+  membershipTypes,
+  categories,
+}: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const reviewOnlyParam = searchParams.get('review') === '1';
@@ -84,12 +106,35 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [query, typeFilter, catFilter, statusFilter, featuredOnly, publicOnly, reviewOnly]);
+  }, [
+    query,
+    typeFilter,
+    catFilter,
+    statusFilter,
+    featuredOnly,
+    publicOnly,
+    reviewOnly,
+  ]);
 
-  const pendingReviewCount = useMemo(
-    () => members.filter((m) => m.admin_notes?.startsWith('Online ')).length,
-    [members]
-  );
+  const statusCounts = useMemo(() => {
+    const counts = {
+      all: members.length,
+      active: 0,
+      registered: 0,
+      suspended: 0,
+      resigned: 0,
+      review: 0,
+    };
+    members.forEach((m) => {
+      const s = normalizeStatusValue(m.status);
+      if (s === 'active') counts.active += 1;
+      else if (s === 'registered') counts.registered += 1;
+      else if (s === 'suspended') counts.suspended += 1;
+      else if (s === 'resigned') counts.resigned += 1;
+      if (m.admin_notes?.startsWith('Online ')) counts.review += 1;
+    });
+    return counts;
+  }, [members]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -104,20 +149,34 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
         const matchesId = m.member_category_id === catFilter;
         const matchesCode =
           selectedCat &&
-          m.member_categories?.code?.toLowerCase() === selectedCat.code.toLowerCase();
+          m.member_categories?.code?.toLowerCase() ===
+            selectedCat.code.toLowerCase();
         if (!matchesId && !matchesCode) return false;
       }
       if (statusFilter && normStatus !== statusFilter) return false;
       if (!q) return true;
+      const company = getMemberCompany(m);
       return (
         m.fab_member_id?.toLowerCase().includes(q) ||
         m.full_name.toLowerCase().includes(q) ||
         m.stage_name?.toLowerCase().includes(q) ||
         m.cid_number?.includes(q) ||
-        m.phone?.includes(q)
+        m.phone?.includes(q) ||
+        company?.toLowerCase().includes(q) ||
+        m.reported_films?.toLowerCase().includes(q)
       );
     });
-  }, [members, categories, query, typeFilter, catFilter, statusFilter, featuredOnly, publicOnly, reviewOnly]);
+  }, [
+    members,
+    categories,
+    query,
+    typeFilter,
+    catFilter,
+    statusFilter,
+    featuredOnly,
+    publicOnly,
+    reviewOnly,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
@@ -136,7 +195,10 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
               ...m,
               status: nextStatus,
               ...(isRestricted
-                ? { is_film_professional: false, film_professionals: [{ is_featured: false }] }
+                ? {
+                    is_film_professional: false,
+                    film_professionals: [{ is_featured: false }],
+                  }
                 : {}),
             }
           : m
@@ -156,7 +218,9 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
           ? {
               ...m,
               is_film_professional: nextPublic,
-              ...(nextPublic ? {} : { film_professionals: [{ is_featured: false }] }),
+              ...(nextPublic
+                ? {}
+                : { film_professionals: [{ is_featured: false }] }),
             }
           : m
       )
@@ -167,12 +231,13 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
     });
   }
 
-
   function handleToggleFeatured(member: MemberRow) {
     const nextFeatured = !isMemberFeatured(member);
     setMembers((prev) =>
       prev.map((m) =>
-        m.id === member.id ? { ...m, film_professionals: [{ is_featured: nextFeatured }] } : m
+        m.id === member.id
+          ? { ...m, film_professionals: [{ is_featured: nextFeatured }] }
+          : m
       )
     );
     startTransition(async () => {
@@ -205,16 +270,85 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
       router.refresh();
     });
   }
+
   return (
     <div className="space-y-4">
-      {/* Compact Filter Bar Matching BMDB Films */}
+      {/* 1. SEPARATED ONE-CLICK MEMBERSHIP STATUS TABS */}
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          { key: '', label: 'All Members', count: statusCounts.all },
+          { key: 'active', label: 'Active', count: statusCounts.active },
+          {
+            key: 'registered',
+            label: 'Registered / Inactive',
+            count: statusCounts.registered,
+          },
+          {
+            key: 'suspended',
+            label: 'Suspended',
+            count: statusCounts.suspended,
+          },
+          {
+            key: 'resigned',
+            label: 'Resigned / Expired',
+            count: statusCounts.resigned,
+          },
+        ].map((tab) => {
+          const isSelected = !reviewOnly && statusFilter === tab.key;
+          return (
+            <button
+              key={tab.label}
+              type="button"
+              onClick={() => {
+                setReviewOnly(false);
+                setStatusFilter(tab.key);
+              }}
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                isSelected
+                  ? 'border-[#2C1A12] bg-[#2C1A12] text-amber-300 shadow-2xs'
+                  : 'border-zinc-200 bg-white text-zinc-700 hover:border-amber-400 hover:text-[#2C1A12]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`rounded-full px-2 py-0.5 text-[10px] ${
+                  isSelected
+                    ? 'bg-amber-500/20 text-amber-200'
+                    : 'bg-zinc-100 text-zinc-600'
+                }`}
+              >
+                {tab.count}
+              </span>
+            </button>
+          );
+        })}
+
+        {statusCounts.review > 0 && (
+          <button
+            type="button"
+            onClick={() => setReviewOnly((prev) => !prev)}
+            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+              reviewOnly
+                ? 'border-red-600 bg-red-600 text-white shadow-2xs'
+                : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+            }`}
+          >
+            <span>Online Applications / Updates</span>
+            <span className="rounded-full bg-white/80 px-2 py-0.5 text-[10px] text-red-800">
+              {statusCounts.review}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* 2. COMPACT SEARCH & ATTRIBUTE FILTER BAR */}
       <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-zinc-200 bg-white p-3 shadow-2xs">
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search FAB ID, name, CID, phone..."
-          className="min-w-[200px] flex-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs focus:border-amber-600 focus:outline-none"
+          placeholder="Search FAB ID, name, CID, phone, production company, or film..."
+          className="min-w-[220px] flex-1 rounded-xl border border-zinc-300 px-3 py-1.5 text-xs focus:border-amber-600 focus:outline-none"
         />
         <select
           value={typeFilter}
@@ -223,7 +357,9 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
         >
           <option value="">All Types</option>
           {membershipTypes.map((t) => (
-            <option key={t.id} value={t.id}>{t.name}</option>
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
           ))}
         </select>
         <select
@@ -233,19 +369,10 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
         >
           <option value="">All Categories</option>
           {categories.map((c) => (
-            <option key={c.id} value={c.id}>{c.name}</option>
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
           ))}
-        </select>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-xl border border-zinc-300 bg-white px-2.5 py-1.5 text-xs"
-        >
-          <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="registered">Registered / Inactive</option>
-          <option value="suspended">Suspended</option>
-          <option value="resigned">Resigned / Expired</option>
         </select>
         <button
           type="button"
@@ -269,34 +396,24 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
         >
           {featuredOnly ? '★ Featured' : '☆ Featured'}
         </button>
-        {pendingReviewCount > 0 && (
-          <button
-            type="button"
-            onClick={() => setReviewOnly((prev) => !prev)}
-            className={`rounded-xl border px-2.5 py-1.5 text-xs font-bold transition ${
-              reviewOnly
-                ? 'border-red-600 bg-red-600 text-white'
-                : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
-            }`}
-          >
-            {pendingReviewCount} New Updates
-          </button>
-        )}
       </div>
 
-      {/* 3-Column Card Grid Matching BMDB Films Catalog */}
+      {/* 3. 3-COLUMN MEMBER CARD GRID */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
         {paginated.map((m) => {
           const normalizedStatus = normalizeStatusValue(m.status);
           const featured = isMemberFeatured(m);
           const isPublic = Boolean(m.is_film_professional);
           const needsReview = Boolean(m.admin_notes?.startsWith('Online '));
+          const companyName = getMemberCompany(m);
 
           return (
             <div
               key={m.id}
               className={`flex flex-col justify-between rounded-2xl border bg-white p-3.5 shadow-2xs transition ${
-                needsReview ? 'border-amber-400 ring-1 ring-amber-200' : 'border-zinc-200 hover:border-amber-300'
+                needsReview
+                  ? 'border-amber-400 ring-1 ring-amber-200'
+                  : 'border-zinc-200 hover:border-amber-300'
               }`}
             >
               {/* Top Row: Photo + Member Details */}
@@ -327,11 +444,25 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
                     {m.full_name}
                   </h3>
                   <p className="truncate text-[11px] text-zinc-500">
-                    {m.professional_category || m.member_categories?.name || 'General Member'}
+                    {m.professional_category ||
+                      m.member_categories?.name ||
+                      'General Member'}
                   </p>
                   <p className="mt-0.5 truncate text-[11px] text-zinc-400">
                     {m.phone || m.cid_number || 'No contact'}
                   </p>
+
+                  {companyName && (
+                    <p className="mt-1 truncate rounded bg-amber-50/80 px-1.5 py-0.5 text-[10px] font-bold text-[#2C1A12]">
+                      🏢 {companyName}
+                    </p>
+                  )}
+
+                  {m.reported_films && (
+                    <p className="mt-1 line-clamp-1 text-[10px] font-medium text-sky-800">
+                      🎬 Films: {m.reported_films}
+                    </p>
+                  )}
 
                   {needsReview && (
                     <span className="mt-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">
@@ -340,6 +471,7 @@ export function MembersDirectory({ initialMembers, membershipTypes, categories }
                   )}
                 </div>
               </div>
+
               {/* Bottom Bar: Public BMDB + Feature/Unfeature (when BMDB is On) + Status + Actions */}
               <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 border-t border-zinc-100 pt-2.5 text-xs">
                 <div className="flex flex-wrap items-center gap-1.5">

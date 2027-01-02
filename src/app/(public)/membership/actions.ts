@@ -2,6 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { createServerSupabase } from '@/lib/supabase/server';
+import {
+  validateBhutanCid,
+  validateBhutanPhone,
+  validateEmail,
+  validateAllSocialLinks,
+} from '@/lib/validation';
 
 export interface PublicMemberPayload {
   mode: 'apply' | 'update';
@@ -22,6 +28,7 @@ export interface PublicMemberPayload {
   education_level: string | null;
   professional_experience: string | null;
   bio_summary: string | null;
+  reported_films?: string | null;
   awards_won: string | null;
   website_url: string | null;
   social_links: Record<string, string>;
@@ -34,6 +41,20 @@ export interface PublicMemberPayload {
 export async function submitPublicMemberAction(payload: PublicMemberPayload) {
   const supabase = await createServerSupabase();
   const cleanCid = payload.cid_number.replace(/\s+/g, '');
+
+  const cidErr = validateBhutanCid(cleanCid);
+  if (cidErr) return { error: cidErr };
+
+  const phoneErr = validateBhutanPhone(payload.phone);
+  if (phoneErr) return { error: phoneErr };
+
+  const emailErr = validateEmail(payload.email);
+  if (emailErr) return { error: emailErr };
+
+  const { cleaned: cleanedSocials, errors: socialErrors } =
+    validateAllSocialLinks(payload.social_links || {});
+  const firstSocialErr = Object.values(socialErrors)[0];
+  if (firstSocialErr) return { error: firstSocialErr };
 
   if (payload.mode === 'update') {
     const { data: existing, error: findErr } = await supabase
@@ -66,9 +87,10 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
         education_level: payload.education_level,
         professional_experience: payload.professional_experience,
         bio_summary: payload.bio_summary,
+        reported_films: payload.reported_films || null,
         awards_won: payload.awards_won,
         website_url: payload.website_url,
-        social_links: payload.social_links,
+        social_links: cleanedSocials,
         passport_photo_url: payload.passport_photo_url,
         is_film_professional: payload.is_film_professional,
         status: 'registered',
@@ -117,9 +139,10 @@ export async function submitPublicMemberAction(payload: PublicMemberPayload) {
     education_level: payload.education_level,
     professional_experience: payload.professional_experience,
     bio_summary: payload.bio_summary,
+    reported_films: payload.reported_films || null,
     awards_won: payload.awards_won,
     website_url: payload.website_url,
-    social_links: payload.social_links,
+    social_links: cleanedSocials,
     passport_photo_url: payload.passport_photo_url,
     payment_receipt_url: payload.payment_receipt_url || null,
     payment_txn_id: payload.payment_txn_id || null,
@@ -145,6 +168,7 @@ export async function getBhutanLocationsAction() {
     .order('name');
   return data ?? [];
 }
+
 export async function verifyMemberForUpdateAction(
   cid: string,
   secondFactor?: string
@@ -168,7 +192,6 @@ export async function verifyMemberForUpdateAction(
     };
   }
 
-  // Check if member has already registered/updated online previously
   const { data: meta } = await supabase
     .from('members')
     .select('admin_notes, phone, date_of_birth')
@@ -181,7 +204,6 @@ export async function verifyMemberForUpdateAction(
   const savedPhoneDigits = (meta?.phone || found.phone || '').replace(/\D/g, '').slice(-8);
   const savedDob = (meta?.date_of_birth || found.date_of_birth || '').trim();
 
-  // Require second verification only on repeat updates when phone or DOB exists
   if (hasUpdatedBefore && (savedPhoneDigits || savedDob)) {
     const input = (secondFactor || '').trim();
     if (!input) {

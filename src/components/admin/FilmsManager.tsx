@@ -28,6 +28,7 @@ export interface FilmRecord {
   is_featured?: boolean | null;
   synopsis: string | null;
   poster_url: string | null;
+  additional_posters?: string[] | null;
   youtube_trailer_url: string | null;
   production_company_id: string | null;
   production_companies: { company_name: string } | null;
@@ -63,6 +64,8 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
   const [companyId, setCompanyId] = useState('');
   const [synopsis, setSynopsis] = useState('');
   const [posterUrl, setPosterUrl] = useState('');
+  const [poster2Url, setPoster2Url] = useState('');
+  const [poster3Url, setPoster3Url] = useState('');
   const [trailerUrl, setTrailerUrl] = useState('');
   const [credits, setCredits] = useState<
     { professional_id: string; roles: string[]; character_name: string }[]
@@ -113,6 +116,8 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
     setCompanyId('');
     setSynopsis('');
     setPosterUrl('');
+    setPoster2Url('');
+    setPoster3Url('');
     setTrailerUrl('');
     setCredits([]);
     setErrorMsg('');
@@ -130,6 +135,8 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
     setCompanyId(f.production_company_id || '');
     setSynopsis(f.synopsis || '');
     setPosterUrl(f.poster_url || '');
+    setPoster2Url(f.additional_posters?.[0] || '');
+    setPoster3Url(f.additional_posters?.[1] || '');
     setTrailerUrl(f.youtube_trailer_url || '');
     // Group existing rows by professional_id so multiple roles appear checked under one person
     const grouped: { professional_id: string; roles: string[]; character_name: string }[] = [];
@@ -215,6 +222,7 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
           is_featured: isFeatured,
           synopsis,
           poster_url: posterUrl,
+          additional_posters: [poster2Url, poster3Url].filter(Boolean),
           youtube_trailer_url: trailerUrl,
           production_company_id: companyId || null,
           credits: flattenedCredits,
@@ -361,15 +369,41 @@ export function FilmsManager({ initialFilms, companies, professionals, designati
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-zinc-700">Synopsis</label>
               <textarea rows={3} value={synopsis} onChange={(e) => setSynopsis(e.target.value)}
                 className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm" />
             </div>
-            <FileUploadField label="Film Poster Upload" folder="posters" accept="image/*"
-              value={posterUrl} onUploaded={setPosterUrl} hint="Vertical poster JPG/PNG" />
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <FileUploadField
+                label="Poster 1 (Main Theatrical) *"
+                folder="posters"
+                accept="image/*"
+                value={posterUrl}
+                onUploaded={setPosterUrl}
+                hint="Primary vertical poster"
+              />
+              <FileUploadField
+                label="Poster 2 (Alternate / Teaser)"
+                folder="posters"
+                accept="image/*"
+                value={poster2Url}
+                onUploaded={setPoster2Url}
+                hint="Optional 2nd poster"
+              />
+              <FileUploadField
+                label="Poster 3 (Character / Still)"
+                folder="posters"
+                accept="image/*"
+                value={poster3Url}
+                onUploaded={setPoster3Url}
+                hint="Optional 3rd poster"
+              />
+            </div>
           </div>
+
           <div className="space-y-2 border-t border-zinc-100 pt-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-zinc-800">

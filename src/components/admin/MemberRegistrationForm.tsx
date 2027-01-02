@@ -4,8 +4,17 @@ import { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { BhutanLocation } from '@/components/shared/BhutanLocationSelect';
 import { FileUploadField } from '@/components/admin/FileUploadField';
-import { registerMemberAction, RegisterMemberPayload } from '@/app/admin/members/new/actions';
+import {
+  registerMemberAction,
+  RegisterMemberPayload,
+} from '@/app/admin/members/new/actions';
 import { updateMemberAction } from '@/app/admin/members/[id]/edit/actions';
+import {
+  validateBhutanCid,
+  validateBhutanPhone,
+  validateEmail,
+  validateAllSocialLinks,
+} from '@/lib/validation';
 
 interface MembershipType {
   id: string;
@@ -46,27 +55,43 @@ export function MemberRegistrationForm({
 }: Props) {
   const router = useRouter();
   const today = new Date().toISOString().split('T')[0];
-  const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().split('T')[0];
+  const nextYear = new Date(Date.now() + 365 * 86400000)
+    .toISOString()
+    .split('T')[0];
 
   const [fabId, setFabId] = useState(initialData?.fab_member_id || '');
   const [typeId, setTypeId] = useState(
-    initialData?.membership_type_id || membershipTypes[1]?.id || membershipTypes[0]?.id || ''
+    initialData?.membership_type_id ||
+      membershipTypes[1]?.id ||
+      membershipTypes[0]?.id ||
+      ''
   );
   const [categoryId, setCategoryId] = useState(
-    initialData?.member_category_id || categories[1]?.id || categories[0]?.id || ''
+    initialData?.member_category_id ||
+      categories[1]?.id ||
+      categories[0]?.id ||
+      ''
   );
   const [tierId, setTierId] = useState(initialData?.primary_fee_tier_id || '');
-  const [status, setStatus] = useState<'registered' | 'active' | 'suspended' | 'resigned' | 'deceased'>(
-    initialData?.status === 'inactive' ? 'registered' : initialData?.status || 'registered'
+  const [status, setStatus] = useState<
+    'registered' | 'active' | 'suspended' | 'resigned' | 'deceased'
+  >(
+    initialData?.status === 'inactive'
+      ? 'registered'
+      : initialData?.status || 'registered'
   );
-  const [joinedDate, setJoinedDate] = useState(initialData?.joined_date || today);
+  const [joinedDate, setJoinedDate] = useState(
+    initialData?.joined_date || today
+  );
   const [expiryDate] = useState(initialData?.expiry_date || nextYear);
 
   const [fullName, setFullName] = useState(initialData?.full_name || '');
   const [stageName, setStageName] = useState(initialData?.stage_name || '');
   const [cidNumber, setCidNumber] = useState(initialData?.cid_number || '');
   const [dob, setDob] = useState(
-    initialData?.date_of_birth ? String(initialData.date_of_birth).slice(0, 10) : ''
+    initialData?.date_of_birth
+      ? String(initialData.date_of_birth).slice(0, 10)
+      : ''
   );
   const [gender, setGender] = useState(initialData?.gender || 'Male');
   const [phone, setPhone] = useState(initialData?.phone || '');
@@ -81,20 +106,43 @@ export function MemberRegistrationForm({
   const [presGw, setPresGw] = useState(initialData?.present_gewog || '');
   const [presVl, setPresVl] = useState(initialData?.present_village || '');
 
-  const [isPro, setIsPro] = useState(initialData?.is_film_professional ?? true);
-  const [education, setEducation] = useState(initialData?.education_level || '');
-  const [experience, setExperience] = useState(initialData?.professional_experience || '');
+  const [isPro, setIsPro] = useState(
+    initialData?.is_film_professional ?? true
+  );
+  const [education, setEducation] = useState(
+    initialData?.education_level || ''
+  );
+  const [experience, setExperience] = useState(
+    initialData?.professional_experience || ''
+  );
   const [bio, setBio] = useState(initialData?.bio_summary || '');
+  const [reportedFilms, setReportedFilms] = useState(
+    initialData?.reported_films || ''
+  );
   const [awardsWon, setAwardsWon] = useState(initialData?.awards_won || '');
-  const [companyName] = useState(initialData?.company_name || '');
-  const [bicmaNo] = useState(initialData?.bicma_license_no || '');
-  const [socials] = useState(
-    initialData?.social_links || { facebook: '', youtube: '', tiktok: '', twitter: '' }
+  const [companyName, setCompanyName] = useState(
+    initialData?.company_name || ''
+  );
+  const [bicmaNo, setBicmaNo] = useState(
+    initialData?.bicma_license_no || ''
+  );
+  const [youtubeUrl, setYoutubeUrl] = useState(
+    initialData?.social_links?.youtube || ''
+  );
+  const [facebookUrl, setFacebookUrl] = useState(
+    initialData?.social_links?.facebook || ''
+  );
+  const [tiktokUrl, setTiktokUrl] = useState(
+    initialData?.social_links?.tiktok || ''
   );
 
-  const [paymentMode, setPaymentMode] = useState(initialData?.payment_mode || 'monthly_debit');
+  const [paymentMode, setPaymentMode] = useState(
+    initialData?.payment_mode || 'monthly_debit'
+  );
   const [txnId, setTxnId] = useState(initialData?.payment_txn_id || '');
-  const [photoUrl, setPhotoUrl] = useState(initialData?.passport_photo_url || '');
+  const [photoUrl, setPhotoUrl] = useState(
+    initialData?.passport_photo_url || ''
+  );
   const [mandateUrl] = useState(initialData?.debit_mandate_url || '');
   const [receiptUrl] = useState(initialData?.payment_receipt_url || '');
 
@@ -132,13 +180,43 @@ export function MemberRegistrationForm({
   );
 
   const feeAmount = Number(activeTier?.new_fee_btn ?? 0);
-  const isCompanyCategory = selectedCategory?.code === 'producers_companies';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!activeTier) return;
-    setSubmitting(true);
     setErrorMsg('');
+
+    const cidErr = validateBhutanCid(cidNumber);
+    if (cidErr) {
+      setErrorMsg(cidErr);
+      return;
+    }
+
+    const phoneErr = validateBhutanPhone(phone);
+    if (phoneErr) {
+      setErrorMsg(phoneErr);
+      return;
+    }
+
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      setErrorMsg(emailErr);
+      return;
+    }
+
+    const { cleaned: cleanedSocials, errors: socialErrs } =
+      validateAllSocialLinks({
+        youtube: youtubeUrl,
+        facebook: facebookUrl,
+        tiktok: tiktokUrl,
+      });
+    const firstSocialErr = Object.values(socialErrs)[0];
+    if (firstSocialErr) {
+      setErrorMsg(firstSocialErr);
+      return;
+    }
+
+    setSubmitting(true);
 
     const payload: RegisterMemberPayload = {
       fab_member_id: fabId,
@@ -165,8 +243,9 @@ export function MemberRegistrationForm({
       education_level: education,
       professional_experience: experience,
       bio_summary: bio,
+      reported_films: reportedFilms,
       awards_won: awardsWon,
-      social_links: socials,
+      social_links: cleanedSocials,
       is_film_professional: isPro,
       status,
       joined_date: joinedDate,
@@ -177,8 +256,8 @@ export function MemberRegistrationForm({
       payment_txn_id: txnId,
       payment_receipt_url: receiptUrl,
       debit_mandate_url: mandateUrl,
-      company_name: isCompanyCategory ? companyName : undefined,
-      bicma_license_no: isCompanyCategory ? bicmaNo : undefined,
+      company_name: companyName.trim() || undefined,
+      bicma_license_no: bicmaNo.trim() || undefined,
     };
 
     const res = initialData?.id
@@ -192,7 +271,9 @@ export function MemberRegistrationForm({
     }
 
     if (initialData?.id) {
-      const { markMemberReviewedAction } = await import('@/app/admin/members/actions');
+      const { markMemberReviewedAction } = await import(
+        '@/app/admin/members/actions'
+      );
       await markMemberReviewedAction(initialData.id);
       window.dispatchEvent(new Event('member-reviewed'));
     }
@@ -205,6 +286,7 @@ export function MemberRegistrationForm({
   const inputCls =
     'w-full rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-xs text-zinc-900 focus:border-amber-600 focus:outline-none';
   const labelCls = 'mb-0.5 block text-[11px] font-bold text-zinc-700';
+
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {errorMsg && (
@@ -213,20 +295,19 @@ export function MemberRegistrationForm({
         </div>
       )}
 
-      {/* 3 Equal-Height Side-by-Side Cards Matching Public Update Profile */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* CARD 1: PERSONAL & CONTACT */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
           <div className="flex items-center justify-between bg-[#2C1A12] px-4 py-2.5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-              1. Personal & Contact
+              1. Personal &amp; Contact
             </h3>
             <span className="text-[10px] font-bold text-amber-200">
               Fee: Nu. {feeAmount.toLocaleString()}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5 p-4">
+                    <div className="grid grid-cols-2 gap-2.5 p-4">
             <div>
               <label className={labelCls}>Legal Name (CID) *</label>
               <input
@@ -254,8 +335,10 @@ export function MemberRegistrationForm({
                 type="text"
                 maxLength={11}
                 value={cidNumber}
-                onChange={(e) => setCidNumber(e.target.value)}
-                className={inputCls}
+                onChange={(e) =>
+                  setCidNumber(e.target.value.replace(/\D/g, ''))
+                }
+                className={`${inputCls} font-mono`}
               />
             </div>
 
@@ -289,7 +372,8 @@ export function MemberRegistrationForm({
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className={inputCls}
+                placeholder="17xxxxxx / 77xxxxxx"
+                className={`${inputCls} font-mono`}
               />
             </div>
 
@@ -342,15 +426,13 @@ export function MemberRegistrationForm({
                 />
               </div>
             </div>
-
           </div>
         </section>
-
         {/* CARD 2: PERMANENT & PRESENT ADDRESS */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
           <div className="bg-[#2C1A12] px-4 py-2.5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
-              2. Permanent & Present Address
+              2. Permanent &amp; Present Address
             </h3>
           </div>
 
@@ -471,14 +553,22 @@ export function MemberRegistrationForm({
             </div>
           </div>
         </section>
-        {/* CARD 3: BMDB PROFILE & PHOTO */}
+        {/* CARD 3: BMDB PROFILE, FILMOGRAPHY, COMPANY & PHOTO */}
         <section className="flex flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xs">
-          <div className="bg-[#2C1A12] px-4 py-2.5">
+          <div className="flex items-center justify-between bg-[#2C1A12] px-4 py-2.5">
             <h3 className="text-[11px] font-bold uppercase tracking-wider text-amber-400">
               3. BMDB Profile &amp; Photo
             </h3>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[10px] font-bold text-amber-200">
+              <input
+                type="checkbox"
+                checked={isPro}
+                onChange={(e) => setIsPro(e.target.checked)}
+                className="rounded border-amber-400"
+              />
+              Publish to BMDB
+            </label>
           </div>
-
 
           <div className="grid grid-cols-2 gap-2.5 p-4">
             <div>
@@ -520,7 +610,7 @@ export function MemberRegistrationForm({
                 type="text"
                 value={experience}
                 onChange={(e) => setExperience(e.target.value)}
-                placeholder="10"
+                placeholder="10 Years"
                 className={inputCls}
               />
             </div>
@@ -531,7 +621,29 @@ export function MemberRegistrationForm({
                 type="text"
                 value={education}
                 onChange={(e) => setEducation(e.target.value)}
-                placeholder="BA"
+                placeholder="BA / Diploma"
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>Production Company (Owner/Producer)</label>
+              <input
+                type="text"
+                value={companyName}
+                onChange={(e) => setCompanyName(e.target.value)}
+                placeholder="Company name (optional)"
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className={labelCls}>BICMA License No.</label>
+              <input
+                type="text"
+                value={bicmaNo}
+                onChange={(e) => setBicmaNo(e.target.value)}
+                placeholder="License # (optional)"
                 className={inputCls}
               />
             </div>
@@ -571,7 +683,20 @@ export function MemberRegistrationForm({
             </div>
 
             <div className="col-span-2">
-              <label className={labelCls}>Short Bio & Filmography</label>
+              <label className={labelCls}>
+                Films Appeared / Worked On &amp; Role (For BMDB Mapping)
+              </label>
+              <textarea
+                rows={2}
+                value={reportedFilms}
+                onChange={(e) => setReportedFilms(e.target.value)}
+                placeholder="e.g., Burusuru (Director), Pindarika (Lead Actor)"
+                className={inputCls}
+              />
+            </div>
+
+            <div className="col-span-2">
+              <label className={labelCls}>Short Artistic Bio</label>
               <textarea
                 rows={2}
                 value={bio}
@@ -579,6 +704,34 @@ export function MemberRegistrationForm({
                 className={inputCls}
               />
             </div>
+
+            <div className="col-span-2">
+              <label className={labelCls}>Social Media Links</label>
+              <div className="grid grid-cols-3 gap-1.5">
+                <input
+                  type="url"
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  placeholder="YouTube URL"
+                  className={inputCls}
+                />
+                <input
+                  type="url"
+                  value={facebookUrl}
+                  onChange={(e) => setFacebookUrl(e.target.value)}
+                  placeholder="Facebook URL"
+                  className={inputCls}
+                />
+                <input
+                  type="url"
+                  value={tiktokUrl}
+                  onChange={(e) => setTiktokUrl(e.target.value)}
+                  placeholder="TikTok URL"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+
             <div className="col-span-2 pt-0.5">
               <FileUploadField
                 label="Profile / Passport Photo"
@@ -593,7 +746,7 @@ export function MemberRegistrationForm({
         </section>
       </div>
 
-      {/* Bottom Action Bar Matching Public Profile */}
+      {/* Bottom Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white px-5 py-3 shadow-xs">
         <p className="text-xs text-zinc-600">
           Registration Fee Due:{' '}

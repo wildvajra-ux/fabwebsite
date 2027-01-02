@@ -377,11 +377,55 @@ export default async function ProfessionalDetailPage({
               </section>
             )}
 
+            {/* PHOTOS & STILLS GALLERY (IMDb Style) */}
+            {Array.isArray(pro.gallery_urls) && pro.gallery_urls.length > 0 && (
+              <section
+                aria-labelledby="pro-photos-heading"
+                className={
+                  knownForFilms.length > 0
+                    ? 'border-t border-zinc-200 pt-10'
+                    : ''
+                }
+              >
+                <div className="mb-5 flex items-center justify-between">
+                  <h2
+                    id="pro-photos-heading"
+                    className="border-l-4 border-[#B45309] pl-3 font-[family-name:var(--font-oswald)] text-2xl font-bold uppercase tracking-tight text-[#2C1A12]"
+                  >
+                    Photos &amp; Stills ({pro.gallery_urls.length})
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 md:grid-cols-4">
+                  {pro.gallery_urls.map((photoUrl: string, idx: number) => (
+                    <a
+                      key={photoUrl + idx}
+                      href={photoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="fab-card-hover group relative aspect-square overflow-hidden rounded-xl border border-zinc-200 bg-[#2C1A12] shadow-2xs hover:border-[#B45309]"
+                    >
+                      <Image
+                        src={photoUrl}
+                        alt={`${pro.display_name} — Photo ${idx + 1}`}
+                        fill
+                        sizes="(max-width: 640px) 50vw, 25vw"
+                        className="object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
             {/* COMPLETE BMDB CREDITS TIMELINE */}
             <section
               aria-labelledby="credits-heading"
               className={
-                knownForFilms.length > 0 ? 'border-t border-zinc-200 pt-10' : ''
+                knownForFilms.length > 0 ||
+                (Array.isArray(pro.gallery_urls) && pro.gallery_urls.length > 0)
+                  ? 'border-t border-zinc-200 pt-10'
+                  : ''
               }
             >
               <div className="mb-5 flex items-center justify-between">
