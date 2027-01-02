@@ -409,61 +409,196 @@ export default async function HomePage() {
                 here automatically.
               </div>
             ) : (
-              <div className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-5 lg:grid-cols-6">
-                {films.map((film: any) => (
-                  <div
-                    key={film.id}
-                    className="group overflow-hidden rounded-xl border border-white/10 bg-[#2C1A12] shadow-md transition hover:-translate-y-1 hover:border-amber-400/60"
-                  >
-                    <div className="relative aspect-[2/3] w-full overflow-hidden bg-black">
+              <>
+                {/* MOBILE ONLY (< 640px): #1 Spotlight Card + Compact IMDb List Rows */}
+                <div className="mt-6 space-y-3 sm:hidden">
+                  {films[0] && (
+                    <div className="flex gap-3.5 overflow-hidden rounded-xl border border-amber-400/35 bg-[#2C1A12] p-3 shadow-md">
                       <Link
-                        href={'/films/' + film.slug}
-                        className="block h-full w-full"
+                        href={'/films/' + films[0].slug}
+                        className="relative aspect-[2/3] w-24 shrink-0 overflow-hidden rounded-lg bg-black"
                       >
-                        {film.poster_url ? (
+                        {films[0].poster_url ? (
                           <Image
-                            src={film.poster_url}
-                            alt={film.title + ' Poster'}
+                            src={films[0].poster_url}
+                            alt={films[0].title + ' Poster'}
                             fill
-                            sizes="(max-width: 640px) 33vw, 17vw"
-                            className="object-cover transition duration-300 group-hover:scale-105"
+                            sizes="96px"
+                            className="object-cover"
                           />
                         ) : (
-                          <div className="flex h-full items-center justify-center p-2 text-center font-[family-name:var(--font-oswald)] text-xs uppercase text-amber-200/70 sm:p-4 sm:text-sm">
-                            {film.title}
+                          <div className="flex h-full items-center justify-center p-2 text-center font-[family-name:var(--font-oswald)] text-xs uppercase text-amber-200">
+                            {films[0].title}
                           </div>
                         )}
                       </Link>
 
-                      <span className="pointer-events-none absolute right-1.5 top-1.5 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-amber-300 backdrop-blur-xs sm:right-2 sm:top-2 sm:rounded-md sm:px-2 sm:text-xs">
-                        {film.release_year}
-                      </span>
-
-                      {film.youtube_trailer_url && (
-                        <div className="absolute bottom-1.5 left-1.5 z-10 origin-bottom-left scale-90 sm:bottom-2 sm:left-2 sm:scale-100">
-                          <TrailerModalButton
-                            youtubeUrl={film.youtube_trailer_url}
-                            title={film.title}
-                            variant="pill"
-                          />
+                      <div className="flex min-w-0 flex-1 flex-col justify-between">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="rounded bg-[#D97706] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">
+                              #1 Spotlight
+                            </span>
+                            <span className="text-[11px] font-bold text-amber-300">
+                              {films[0].release_year}
+                            </span>
+                          </div>
+                          <h3 className="mt-1 line-clamp-1 font-[family-name:var(--font-oswald)] text-lg font-bold uppercase text-white">
+                            <Link href={'/films/' + films[0].slug}>
+                              {films[0].title}
+                            </Link>
+                          </h3>
+                          <p className="mt-0.5 line-clamp-1 text-xs text-amber-100/70">
+                            {Array.isArray(films[0].genres) &&
+                            films[0].genres.length > 0
+                              ? films[0].genres.join(' • ')
+                              : films[0].language || 'Dzongkha'}
+                          </p>
                         </div>
-                      )}
-                    </div>
 
-                    <div className="p-2 sm:p-3">
-                      <h3 className="line-clamp-1 font-[family-name:var(--font-oswald)] text-xs font-bold uppercase text-white group-hover:text-amber-300 sm:text-base">
-                        <Link href={'/films/' + film.slug}>{film.title}</Link>
-                      </h3>
-                      <p className="mt-0.5 line-clamp-1 text-[10px] text-amber-100/65 sm:mt-1 sm:text-xs">
-                        {Array.isArray(film.genres) && film.genres.length > 0
-                          ? film.genres.join(' • ')
-                          : film.language || 'Dzongkha'}
-                      </p>
+                        <div className="mt-2.5 flex items-center gap-2">
+                          {films[0].youtube_trailer_url && (
+                            <TrailerModalButton
+                              youtubeUrl={films[0].youtube_trailer_url}
+                              title={films[0].title}
+                              variant="pill"
+                            />
+                          )}
+                          <Link
+                            href={'/films/' + films[0].slug}
+                            className="rounded-full border border-white/20 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-amber-200"
+                          >
+                            Details &rsaquo;
+                          </Link>
+                        </div>
+                      </div>
                     </div>
+                  )}
+
+                  <div className="divide-y divide-white/10 overflow-hidden rounded-xl border border-white/10 bg-[#2C1A12]">
+                    {films.slice(1).map((film: any, idx: number) => (
+                      <div
+                        key={film.id}
+                        className="flex items-center gap-3 p-2.5"
+                      >
+                        <Link
+                          href={'/films/' + film.slug}
+                          className="relative h-14 w-10 shrink-0 overflow-hidden rounded bg-black"
+                        >
+                          {film.poster_url ? (
+                            <Image
+                              src={film.poster_url}
+                              alt={film.title}
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center p-1 text-center font-[family-name:var(--font-oswald)] text-[8px] uppercase text-amber-200">
+                              {film.title}
+                            </div>
+                          )}
+                        </Link>
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-[family-name:var(--font-oswald)] text-xs font-bold text-amber-400">
+                              {idx + 2}.
+                            </span>
+                            <h3 className="truncate font-[family-name:var(--font-oswald)] text-sm font-bold uppercase text-white">
+                              <Link href={'/films/' + film.slug}>
+                                {film.title}
+                              </Link>
+                            </h3>
+                          </div>
+                          <p className="mt-0.5 truncate text-[11px] text-amber-100/65">
+                            {film.release_year} •{' '}
+                            {Array.isArray(film.genres) &&
+                            film.genres.length > 0
+                              ? film.genres.join(' • ')
+                              : film.language || 'Dzongkha'}
+                          </p>
+                        </div>
+
+                        {film.youtube_trailer_url ? (
+                          <div className="shrink-0">
+                            <TrailerModalButton
+                              youtubeUrl={film.youtube_trailer_url}
+                              title={film.title}
+                              variant="pill"
+                            />
+                          </div>
+                        ) : (
+                          <Link
+                            href={'/films/' + film.slug}
+                            className="shrink-0 text-xs font-bold text-amber-300"
+                          >
+                            &rsaquo;
+                          </Link>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+
+                {/* TABLET & DESKTOP (>= 640px): 6-Column Poster Grid */}
+                <div className="mt-6 hidden sm:grid sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
+                  {films.map((film: any) => (
+                    <div
+                      key={film.id}
+                      className="group overflow-hidden rounded-xl border border-white/10 bg-[#2C1A12] shadow-md transition hover:-translate-y-1 hover:border-amber-400/60"
+                    >
+                      <div className="relative aspect-[2/3] w-full overflow-hidden bg-black">
+                        <Link
+                          href={'/films/' + film.slug}
+                          className="block h-full w-full"
+                        >
+                          {film.poster_url ? (
+                            <Image
+                              src={film.poster_url}
+                              alt={film.title + ' Poster'}
+                              fill
+                              sizes="(max-width: 1024px) 33vw, 17vw"
+                              className="object-cover transition duration-300 group-hover:scale-105"
+                            />
+                          ) : (
+                            <div className="flex h-full items-center justify-center p-4 text-center font-[family-name:var(--font-oswald)] text-sm uppercase text-amber-200/70">
+                              {film.title}
+                            </div>
+                          )}
+                        </Link>
+
+                        <span className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/80 px-2 py-0.5 text-xs font-bold text-amber-300 backdrop-blur-xs">
+                          {film.release_year}
+                        </span>
+
+                        {film.youtube_trailer_url && (
+                          <div className="absolute bottom-2 left-2 z-10">
+                            <TrailerModalButton
+                              youtubeUrl={film.youtube_trailer_url}
+                              title={film.title}
+                              variant="pill"
+                            />
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="p-3">
+                        <h3 className="line-clamp-1 font-[family-name:var(--font-oswald)] text-base font-bold uppercase text-white group-hover:text-amber-300">
+                          <Link href={'/films/' + film.slug}>{film.title}</Link>
+                        </h3>
+                        <p className="mt-1 line-clamp-1 text-xs text-amber-100/65">
+                          {Array.isArray(film.genres) && film.genres.length > 0
+                            ? film.genres.join(' • ')
+                            : film.language || 'Dzongkha'}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
+
           </div>
         </section>
       </ScrollReveal>
